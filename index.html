@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simpbook — Voice-Powered Digital Bookkeeping &amp; Khata</title>
+    <meta
+      name="description"
+      content="Your business. Your books. Simply managed. Track udhaar, record payments, and manage customer accounts effortlessly using voice or a few taps."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Simpbook" />
+    <meta property="og:title" content="Simpbook — Your Business Ledger, Now Speaks Your Language" />
+    <meta
+      property="og:description"
+      content="Track udhaar, record payments, and manage customer accounts effortlessly in English, Telugu, and Hindi — online or offline."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Simpbook — Voice-Powered Digital Bookkeeping" />
+    <meta
+      name="twitter:description"
+      content="A smarter, simpler way for small businesses and shopkeepers to manage customer accounts, daily transactions, credit, and payments."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Simpbook",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Android",
+        "description": "Voice-powered digital bookkeeping and customer khata application for small businesses, shopkeepers, and local merchants.",
+        "inLanguage": ["en", "hi", "te"],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "INR"
+        }
+      }
+    </script>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('simpbook-theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#FAF9F5] text-[#181A17] dark:bg-[#111310] dark:text-[#F2F1EB] antialiased selection:bg-[#146C43]/15 selection:text-[#0F5132] dark:selection:bg-[#4ADE80]/20 dark:selection:text-[#86EFAC] transition-colors duration-200">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
