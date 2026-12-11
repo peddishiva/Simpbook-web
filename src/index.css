@@ -2,60 +2,82 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Telugu", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas-light: #FFFFFF;
+  --color-mist-light: #F5F5F7;
+  --color-ink-light: #111214;
+  --color-muted-light: #6E6E73;
+
+  --color-canvas-dark: #000000;
+  --color-mist-dark: #0E1014;
+  --color-ink-dark: #F5F5F7;
+  --color-muted-dark: #86868B;
+
+  --color-accent: #0066CC;
+  --color-accent-dark: #2997FF;
+  --color-udhaar: #B45309;
+  --color-udhaar-dark: #FBBF24;
+}
+
 @layer base {
-  :root {
-    --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
-    --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Telugu", system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  html {
+    font-family: var(--font-sans);
+    background-color: #FFFFFF;
+    color: #111214;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     color-scheme: light;
+    scroll-padding-top: 72px;
   }
 
   html.dark {
+    background-color: #000000;
+    color: #F5F5F7;
     color-scheme: dark;
   }
 
-  html {
-    font-family: var(--font-sans);
-    scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
-    background-color: #FAF9F5;
-    color: #181A17;
+  body {
+    margin: 0;
+    overflow-x: clip;
   }
 
-  html.dark {
-    background-color: #111310;
-    color: #F2F1EB;
-  }
-
-  h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display);
+  h1, h2, h3 {
     text-wrap: balance;
   }
+}
 
-  .font-mono-num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp studio scrollbar hiding for horizontal chapter strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
-}
-
-.ledger-ruled-bg {
-  background-image: linear-gradient(to bottom, rgba(24, 26, 23, 0.04) 1px, transparent 1px);
-  background-size: 100% 36px;
-}
-
-.dark .ledger-ruled-bg {
-  background-image: linear-gradient(to bottom, rgba(242, 241, 235, 0.045) 1px, transparent 1px);
-}
-
-.ledger-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(24, 26, 23, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(24, 26, 23, 0.035) 1px, transparent 1px);
-  background-size: 48px 48px;
-}
-
-.dark .ledger-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(242, 241, 235, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(242, 241, 235, 0.035) 1px, transparent 1px);
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

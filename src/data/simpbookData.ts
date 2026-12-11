@@ -16,7 +16,7 @@ export interface LedgerEntry {
   note: string;
   time: string;
   entryMethod: 'Voice' | 'Manual';
-  syncState: 'Synced' | 'Saved locally';
+  syncState: 'Sample preview' | 'Saved in preview';
   correctedNote?: string;
 }
 
@@ -30,7 +30,19 @@ export interface LanguageSample {
   parsedCustomer: string;
   parsedAmount: number;
   parsedType: 'Udhaar Given' | 'Payment Received';
+  parsedBalanceAfter: number;
   parsedNote: string;
+  paymentPrompt: string;
+  paymentReply: string;
+  paymentCustomer: string;
+  paymentAmount: number;
+  paymentBalanceAfter: number;
+}
+
+export interface WeeklyInsightBar {
+  day: string;
+  collected: number;
+  udhaar: number;
 }
 
 export interface FaqItem {
@@ -49,7 +61,7 @@ export const INITIAL_CUSTOMERS: CustomerRecord[] = [
     id: 'ravi',
     name: 'Ravi Verma',
     shop: 'Verma Tea & Snacks',
-    phone: '+91 98490 21408',
+    phone: '+91 90000 00001',
     balanceDue: 1250,
     lastActivity: 'Today, 10:15 AM',
     status: 'Due',
@@ -58,7 +70,7 @@ export const INITIAL_CUSTOMERS: CustomerRecord[] = [
     id: 'anitha',
     name: 'Anitha Rao',
     shop: 'Sri Sai Provisions',
-    phone: '+91 98482 77130',
+    phone: '+91 90000 00002',
     balanceDue: 4200,
     lastActivity: 'Today, 09:40 AM',
     status: 'Due',
@@ -67,16 +79,16 @@ export const INITIAL_CUSTOMERS: CustomerRecord[] = [
     id: 'priya',
     name: 'Priya Hardware',
     shop: 'Balaji Nagar',
-    phone: '+91 99124 55019',
+    phone: '+91 90000 00003',
     balanceDue: 850,
-    lastActivity: 'Yesterday',
+    lastActivity: 'Today, 11:18 AM',
     status: 'Due',
   },
   {
     id: 'suresh',
     name: 'Suresh Textiles',
     shop: 'Main Market Road',
-    phone: '+91 97011 88402',
+    phone: '+91 90000 00004',
     balanceDue: 0,
     lastActivity: '2 days ago',
     status: 'Settled',
@@ -85,9 +97,9 @@ export const INITIAL_CUSTOMERS: CustomerRecord[] = [
     id: 'kiran',
     name: 'Kiran Dairy',
     shop: 'Station Colony',
-    phone: '+91 94401 32910',
+    phone: '+91 90000 00005',
     balanceDue: 2150,
-    lastActivity: '3 days ago',
+    lastActivity: 'Yesterday',
     status: 'Due',
   },
 ];
@@ -98,20 +110,20 @@ export const INITIAL_TRANSACTIONS: LedgerEntry[] = [
     customerName: 'Priya Hardware',
     type: 'payment',
     amount: 1200,
-    note: 'UPI cash settlement',
+    note: 'UPI settlement',
     time: '11:18 AM',
     entryMethod: 'Manual',
-    syncState: 'Synced',
+    syncState: 'Sample preview',
   },
   {
     id: 'tx-102',
     customerName: 'Anitha Rao',
     type: 'udhaar',
     amount: 1450,
-    note: '25kg rice bag & oil',
+    note: 'Rice 25kg bag',
     time: '09:40 AM',
     entryMethod: 'Voice',
-    syncState: 'Synced',
+    syncState: 'Sample preview',
   },
   {
     id: 'tx-103',
@@ -121,7 +133,7 @@ export const INITIAL_TRANSACTIONS: LedgerEntry[] = [
     note: 'Morning cash payment',
     time: 'Yesterday',
     entryMethod: 'Voice',
-    syncState: 'Synced',
+    syncState: 'Sample preview',
     correctedNote: 'Updated from ₹350 to ₹400 on verification',
   },
   {
@@ -132,34 +144,117 @@ export const INITIAL_TRANSACTIONS: LedgerEntry[] = [
     note: 'Milk crates credit',
     time: 'Yesterday',
     entryMethod: 'Manual',
-    syncState: 'Synced',
+    syncState: 'Sample preview',
+  },
+  {
+    id: 'tx-105',
+    customerName: 'Suresh Textiles',
+    type: 'payment',
+    amount: 1800,
+    note: 'Final balance settled in cash',
+    time: '2 days ago',
+    entryMethod: 'Manual',
+    syncState: 'Sample preview',
+  },
+  {
+    id: 'tx-106',
+    customerName: 'Ravi Verma',
+    type: 'udhaar',
+    amount: 1650,
+    note: 'Sugar 10kg & tea cartons',
+    time: '2 Dec',
+    entryMethod: 'Manual',
+    syncState: 'Sample preview',
+  },
+  {
+    id: 'tx-107',
+    customerName: 'Anitha Rao',
+    type: 'payment',
+    amount: 1000,
+    note: 'UPI payment received',
+    time: '2 Dec',
+    entryMethod: 'Manual',
+    syncState: 'Sample preview',
+  },
+  {
+    id: 'tx-108',
+    customerName: 'Priya Hardware',
+    type: 'udhaar',
+    amount: 2050,
+    note: 'Hardware fasteners & paint',
+    time: '1 Dec',
+    entryMethod: 'Manual',
+    syncState: 'Sample preview',
+  },
+  {
+    id: 'tx-109',
+    customerName: 'Kiran Dairy',
+    type: 'udhaar',
+    amount: 1500,
+    note: 'Curd & butter stock',
+    time: '30 Nov',
+    entryMethod: 'Manual',
+    syncState: 'Sample preview',
+  },
+  {
+    id: 'tx-110',
+    customerName: 'Anitha Rao',
+    type: 'udhaar',
+    amount: 3750,
+    note: 'Cooking oil 15L tin',
+    time: '29 Nov',
+    entryMethod: 'Voice',
+    syncState: 'Sample preview',
+  },
+  {
+    id: 'tx-111',
+    customerName: 'Suresh Textiles',
+    type: 'udhaar',
+    amount: 1800,
+    note: 'Cotton fabric bundles',
+    time: '28 Nov',
+    entryMethod: 'Manual',
+    syncState: 'Sample preview',
   },
 ];
 
+// All three languages demonstrate the exact same transaction for direct side-by-side comparison.
 export const LANGUAGE_SAMPLES: LanguageSample[] = [
   {
     id: 'en',
     label: 'English',
     nativeName: 'English',
     regionHint: 'Clear everyday speech & Indian accents',
-    userPrompt: 'Add 650 rupees credit to Anitha Rao for groceries.',
-    simpbookReply: 'Added ₹650 udhaar to Anitha Rao’s khata. Updated balance is ₹4,850.',
-    parsedCustomer: 'Anitha Rao',
-    parsedAmount: 650,
+    userPrompt: 'Add 500 rupees udhaar to Ravi Verma’s account.',
+    simpbookReply: 'Added ₹500 udhaar to Ravi Verma’s khata. Updated balance is ₹1,750.',
+    parsedCustomer: 'Ravi Verma',
+    parsedAmount: 500,
     parsedType: 'Udhaar Given',
-    parsedNote: 'Groceries · Voice entry',
+    parsedBalanceAfter: 1750,
+    parsedNote: 'English voice entry',
+    paymentPrompt: 'Received 1,200 rupees payment from Anitha Rao.',
+    paymentReply: 'Recorded ₹1,200 payment from Anitha Rao. Remaining due is ₹3,000.',
+    paymentCustomer: 'Anitha Rao',
+    paymentAmount: 1200,
+    paymentBalanceAfter: 3000,
   },
   {
     id: 'te',
     label: 'Telugu',
     nativeName: 'తెలుగు',
     regionHint: 'Natural spoken Telugu & mixed Tenglish',
-    userPrompt: 'రవి ఖాతాలో 500 రూపాయలు ఉదార్ జమ చేయండి.',
-    simpbookReply: 'రవి ఖాతాలో ₹500 ఉదార్ నమోదు చేయబడింది. మొత్తం బాకీ ₹1,750.',
+    userPrompt: 'రవి ఖాతాలో 500 రూపాయలు బాకీ రాయండి.',
+    simpbookReply: 'రవి ఖాతాలో ₹500 బాకీ నమోదు చేయబడింది. మొత్తం బాకీ ₹1,750.',
     parsedCustomer: 'Ravi Verma',
     parsedAmount: 500,
     parsedType: 'Udhaar Given',
+    parsedBalanceAfter: 1750,
     parsedNote: 'తెలుగు వాయిస్ ఎంట్రీ',
+    paymentPrompt: 'అనిత రావు ఖాతాలో 1,200 రూపాయలు చెల్లింపు వచ్చింది.',
+    paymentReply: 'అనిత రావు నుండి ₹1,200 చెల్లింపు నమోదు చేయబడింది. మిగిలిన బాకీ ₹3,000.',
+    paymentCustomer: 'Anitha Rao',
+    paymentAmount: 1200,
+    paymentBalanceAfter: 3000,
   },
   {
     id: 'hi',
@@ -171,20 +266,36 @@ export const LANGUAGE_SAMPLES: LanguageSample[] = [
     parsedCustomer: 'Ravi Verma',
     parsedAmount: 500,
     parsedType: 'Udhaar Given',
+    parsedBalanceAfter: 1750,
     parsedNote: 'हिन्दी वॉइस एंट्री',
+    paymentPrompt: 'अनीता राव से 1,200 रुपये पेमेंट मिल गया।',
+    paymentReply: 'अनीता राव का ₹1,200 पेमेंट दर्ज हो गया है। शेष बकाया ₹3,000।',
+    paymentCustomer: 'Anitha Rao',
+    paymentAmount: 1200,
+    paymentBalanceAfter: 3000,
   },
+];
+
+export const WEEKLY_INSIGHTS_DATA: WeeklyInsightBar[] = [
+  { day: 'Mon', collected: 2800, udhaar: 1900 },
+  { day: 'Tue', collected: 3250, udhaar: 2100 },
+  { day: 'Wed', collected: 2600, udhaar: 2450 },
+  { day: 'Thu', collected: 4100, udhaar: 1750 },
+  { day: 'Fri', collected: 3850, udhaar: 2300 },
+  { day: 'Sat', collected: 4650, udhaar: 2650 },
+  { day: 'Today', collected: 3400, udhaar: 1950 },
 ];
 
 export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Does Simpbook understand mixed languages like Hinglish or Tenglish?',
     answer:
-      'Yes. Local merchants rarely speak textbook sentences during a busy rush. Simpbook is designed for natural counter speech such as "Ravi ki khata mein 500 rupaye udhaar add karo" or "Anitha account lo 300 payment vachindi".',
+      'Yes. Local merchants rarely speak textbook sentences during a busy rush. Simpbook is designed for natural counter speech such as "Ravi ke khate mein 500 rupaye udhaar add karo" or "Anitha account lo 300 payment vachindi".',
   },
   {
     question: 'Can I use Simpbook when my shop has weak or no mobile data?',
     answer:
-      'Yes. Every customer khata and new manual transaction is stored locally on your Android phone first. When internet connectivity returns, pending updates sync automatically to your encrypted cloud backup.',
+      'Simpbook is being built around an offline-first workflow so merchants can record customer khatas and manual entries on their Android phone during weak connectivity, and sync pending updates once internet access returns.',
   },
   {
     question: 'What happens if I enter a wrong amount by mistake?',
@@ -194,7 +305,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Is Simpbook currently available on Google Play Store?',
     answer:
-      'Simpbook for Android is currently in Early Access testing with local shopkeepers. You can explore the interactive web preview right here on this page and join the Early Access list to receive your beta invite.',
+      'Not yet. Simpbook for Android is currently being prepared for its direct Version 1 launch. You can explore the interactive sample-data preview on this website while we finalize the release.',
   },
   {
     question: 'Can I still type transactions manually if the shop is noisy?',

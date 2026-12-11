@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { X, CheckCircle2, Mail } from 'lucide-react';
+import { useEffect } from 'react';
+import { X, Mail } from 'lucide-react';
 import type { ModalKind } from './Footer';
 
 interface InfoModalProps {
@@ -8,13 +8,6 @@ interface InfoModalProps {
 }
 
 export function InfoModal({ kind, onClose }: InfoModalProps) {
-  const [name, setName] = useState('');
-  const [shopName, setShopName] = useState('');
-  const [contact, setContact] = useState('');
-  const [language, setLanguage] = useState('English');
-  const [error, setError] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-
   useEffect(() => {
     if (!kind) return;
 
@@ -25,8 +18,6 @@ export function InfoModal({ kind, onClose }: InfoModalProps) {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    setSubmitted(false);
-    setError('');
 
     return () => {
       window.removeEventListener('keydown', onKeyDown);
@@ -36,188 +27,82 @@ export function InfoModal({ kind, onClose }: InfoModalProps) {
 
   if (!kind) return null;
 
-  const handleEarlyAccessSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const trimmedContact = contact.trim();
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const phonePattern = /^[+]?[0-9\s-]{8,15}$/;
-
-    if (!name.trim()) {
-      setError('Please enter your name.');
-      return;
-    }
-    if (!emailPattern.test(trimmedContact) && !phonePattern.test(trimmedContact)) {
-      setError('Please enter a valid email address or mobile number.');
-      return;
-    }
-    setError('');
-    setSubmitted(true);
-  };
-
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 dark:bg-black/75 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/75 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg rounded-3xl border border-[#E5E2D9] dark:border-[#2A2F28] bg-[#FAF9F5] dark:bg-[#1C201B] p-6 sm:p-8 shadow-2xl"
+        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#12141A] p-7 sm:p-9 shadow-[0_30px_80px_-24px_rgba(0,0,0,0.35)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close dialog"
-          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E2D9] dark:border-[#343A31] bg-white dark:bg-[#141713] text-[#4B5048] dark:text-[#B8BCB3] hover:text-[#181A17] dark:hover:text-[#F2F1EB] cursor-pointer"
+          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[#111214] dark:text-[#F5F5F7] hover:bg-black/[0.09] dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
-
-        {kind === 'early-access' && (
-          <>
-            <p className="text-xs font-semibold text-[#146C43] dark:text-[#4ADE80]">
-              Simpbook Android Early Access
-            </p>
-            <h2
-              id="modal-title"
-              className="mt-1 font-display text-2xl font-bold text-[#181A17] dark:text-[#F2F1EB]"
-            >
-              Get Early Access to Simpbook
-            </h2>
-            <p className="mt-2 text-sm text-[#4B5048] dark:text-[#B8BCB3]">
-              Reserve your spot for the Android beta release. The interactive web showcase on
-              this site is live today for previewing voice and khata workflows.
-            </p>
-
-            {submitted ? (
-              <div className="mt-6 rounded-2xl border border-[#CBE4D4] dark:border-[#4ADE80]/30 bg-[#E8F3EC]/65 dark:bg-[#146C43]/25 p-5 text-center">
-                <CheckCircle2 className="mx-auto h-8 w-8 text-[#146C43] dark:text-[#4ADE80]" />
-                <p className="mt-2 font-display text-lg font-bold text-[#181A17] dark:text-[#F2F1EB]">
-                  Early Access Request Received
-                </p>
-                <p className="mt-1 text-sm text-[#4B5048] dark:text-[#B8BCB3]">
-                  Thank you, {name}. We will send your Android beta invite to {contact} for{' '}
-                  {language}.
-                </p>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="mt-4 rounded-xl bg-[#146C43] dark:bg-[#198754] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0F5132] dark:hover:bg-[#1FA063] cursor-pointer"
-                >
-                  Done
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleEarlyAccessSubmit} noValidate className="mt-5 space-y-3.5">
-                <div>
-                  <label
-                    htmlFor="modal-name"
-                    className="block text-xs font-medium text-[#181A17] dark:text-[#F2F1EB]"
-                  >
-                    Your name
-                  </label>
-                  <input
-                    id="modal-name"
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Rajesh Kumar"
-                    className="mt-1 w-full rounded-xl border border-[#D8D4C8] dark:border-[#343A31] bg-white dark:bg-[#141713] px-3.5 py-2.5 text-sm text-[#181A17] dark:text-[#F2F1EB] placeholder:text-[#6E736A] dark:placeholder:text-[#8B9186] focus:border-[#146C43] dark:focus:border-[#4ADE80] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="modal-shop"
-                    className="block text-xs font-medium text-[#181A17] dark:text-[#F2F1EB]"
-                  >
-                    Business or shop name (optional)
-                  </label>
-                  <input
-                    id="modal-shop"
-                    type="text"
-                    value={shopName}
-                    onChange={(e) => setShopName(e.target.value)}
-                    placeholder="e.g. Sri Lakshmi Stores"
-                    className="mt-1 w-full rounded-xl border border-[#D8D4C8] dark:border-[#343A31] bg-white dark:bg-[#141713] px-3.5 py-2.5 text-sm text-[#181A17] dark:text-[#F2F1EB] placeholder:text-[#6E736A] dark:placeholder:text-[#8B9186] focus:border-[#146C43] dark:focus:border-[#4ADE80] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="modal-contact"
-                    className="block text-xs font-medium text-[#181A17] dark:text-[#F2F1EB]"
-                  >
-                    Email or mobile number
-                  </label>
-                  <input
-                    id="modal-contact"
-                    type="text"
-                    value={contact}
-                    onChange={(e) => setContact(e.target.value)}
-                    placeholder="+91 98490 00000 or name@shop.com"
-                    className="mt-1 w-full rounded-xl border border-[#D8D4C8] dark:border-[#343A31] bg-white dark:bg-[#141713] px-3.5 py-2.5 text-sm text-[#181A17] dark:text-[#F2F1EB] placeholder:text-[#6E736A] dark:placeholder:text-[#8B9186] focus:border-[#146C43] dark:focus:border-[#4ADE80] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="modal-language"
-                    className="block text-xs font-medium text-[#181A17] dark:text-[#F2F1EB]"
-                  >
-                    Preferred language
-                  </label>
-                  <select
-                    id="modal-language"
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D8D4C8] dark:border-[#343A31] bg-white dark:bg-[#141713] px-3.5 py-2.5 text-sm text-[#181A17] dark:text-[#F2F1EB] focus:border-[#146C43] dark:focus:border-[#4ADE80] focus:outline-none"
-                  >
-                    <option value="English">English</option>
-                    <option value="తెలుగు (Telugu)">తెలుగు (Telugu)</option>
-                    <option value="हिन्दी (Hindi)">हिन्दी (Hindi)</option>
-                  </select>
-                </div>
-
-                {error && (
-                  <p className="text-xs font-medium text-[#B45309] dark:text-[#FBBF24]">{error}</p>
-                )}
-
-                <button
-                  type="submit"
-                  className="mt-2 w-full rounded-xl bg-[#146C43] dark:bg-[#198754] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0F5132] dark:hover:bg-[#1FA063] cursor-pointer"
-                >
-                  Request Beta Access
-                </button>
-              </form>
-            )}
-          </>
-        )}
 
         {kind === 'privacy' && (
           <div>
             <h2
               id="modal-title"
-              className="font-display text-2xl font-bold text-[#181A17] dark:text-[#F2F1EB]"
+              className="font-display text-2xl font-bold tracking-[-0.02em] text-[#111214] dark:text-[#F5F5F7]"
             >
-              Privacy Policy
+              Privacy Notice (Draft)
             </h2>
-            <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#4B5048] dark:text-[#B8BCB3]">
-              <p>
-                Simpbook stores customer khata records on your device first so you can record
-                entries reliably without an active connection.
-              </p>
-              <p>
-                When cloud backup is enabled, ledger entries and voice transcripts used to
-                parse transactions are transmitted over encrypted connections solely to keep your
-                business books synchronized across your devices.
-              </p>
-              <p>
-                We do not sell merchant or customer ledger information to third-party lenders
-                or advertisers.
-              </p>
+            <p className="mt-1.5 text-xs text-[#6E6E73] dark:text-[#86868B]">
+              Effective Date: [To be confirmed prior to Android V1 launch]
+            </p>
+            <div className="mt-4 space-y-3.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#86868B]">
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#111214] dark:text-[#F5F5F7]">
+                  1. This Website (Interactive Preview)
+                </h3>
+                <p className="mt-1.5">
+                  This website is a client-side product preview using sample bookkeeping data.
+                  It does not collect account signups, record microphone audio, or send your
+                  interactions to a backend server.
+                </p>
+                <p className="mt-2">
+                  <strong className="font-medium text-[#111214] dark:text-[#F5F5F7]">
+                    Browser storage:
+                  </strong>{' '}
+                  This website stores only your Light or Dark appearance preference in your
+                  browser’s <code className="font-mono-num text-xs">localStorage</code> under
+                  the key <code className="font-mono-num text-xs">simpbook-theme</code>. All
+                  sample ledger entries and simulated sync states stay in temporary memory and
+                  reset when you refresh the page.
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#111214] dark:text-[#F5F5F7]">
+                  2. Simpbook Android App (Upcoming Version 1)
+                </h3>
+                <p className="mt-1.5">
+                  The Simpbook Android application is not yet publicly released. Full details on
+                  app data handling — including local storage, cloud backup behavior, voice
+                  audio or speech-recognition processing, data retention, and account deletion —
+                  will be finalized and published before Version 1 launches.
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-[#F5F5F7] dark:bg-[#1B1E26] p-4 text-xs leading-relaxed">
+                <p className="font-semibold text-[#111214] dark:text-[#F5F5F7]">
+                  Pending Legal &amp; Contact Details (To Be Confirmed)
+                </p>
+                <ul className="mt-2 space-y-1 text-[#6E6E73] dark:text-[#86868B]">
+                  <li>• Legal Entity / Data Fiduciary: [Legal Entity Name — Pending]</li>
+                  <li>• Privacy &amp; Grievance Contact: [Grievance Contact — Pending]</li>
+                  <li>• Data Retention &amp; Export Policy: [To be published with Android V1]</li>
+                </ul>
+              </div>
             </div>
           </div>
         )}
@@ -226,22 +111,23 @@ export function InfoModal({ kind, onClose }: InfoModalProps) {
           <div>
             <h2
               id="modal-title"
-              className="font-display text-2xl font-bold text-[#181A17] dark:text-[#F2F1EB]"
+              className="font-display text-2xl font-bold tracking-[-0.02em] text-[#111214] dark:text-[#F5F5F7]"
             >
-              Terms of Use
+              Terms of Use (Draft)
             </h2>
-            <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#4B5048] dark:text-[#B8BCB3]">
+            <div className="mt-4 space-y-3.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#86868B]">
               <p>
-                Simpbook is a digital bookkeeping tool designed to help small businesses track
-                customer credit, payments, and balances.
+                This website provides an interactive preview of Simpbook using fictional sample
+                customers and transactions for demonstration purposes only.
               </p>
               <p>
-                Merchants retain full ownership of their customer records and should verify
-                voice-parsed entries and correction logs before closing daily accounts.
+                Simpbook for Android is currently being prepared for its Version 1 release.
+                Final product capabilities, pricing, and legally binding Terms of Service will
+                be published prior to general availability.
               </p>
               <p>
-                Early Access Android features are tested iteratively and clearly marked prior
-                to general Play Store availability.
+                Legal Entity: [Legal Entity Name — Pending] · Effective Date: [To be confirmed
+                prior to Android V1 launch].
               </p>
             </div>
           </div>
@@ -251,26 +137,26 @@ export function InfoModal({ kind, onClose }: InfoModalProps) {
           <div>
             <h2
               id="modal-title"
-              className="font-display text-2xl font-bold text-[#181A17] dark:text-[#F2F1EB]"
+              className="font-display text-2xl font-bold tracking-[-0.02em] text-[#111214] dark:text-[#F5F5F7]"
             >
               Contact Simpbook
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#4B5048] dark:text-[#B8BCB3]">
-              Questions about Early Access, regional language support, or merchant onboarding?
-              Reach our team directly.
+            <p className="mt-3 text-sm leading-relaxed text-[#6E6E73] dark:text-[#86868B]">
+              Questions about Simpbook for Android, regional language support, or the upcoming
+              Version 1 launch? Reach out via email below.
             </p>
-            <div className="mt-5 rounded-2xl border border-[#E5E2D9] dark:border-[#2A2F28] bg-white dark:bg-[#141713] p-4">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F3EC] dark:bg-[#146C43]/25 text-[#146C43] dark:text-[#4ADE80]">
+            <div className="mt-6 rounded-2xl bg-[#F5F5F7] dark:bg-[#1B1E26] p-5">
+              <div className="flex items-center gap-3.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0066CC]/10 dark:bg-[#2997FF]/15 text-[#0066CC] dark:text-[#2997FF]">
                   <Mail className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="text-xs text-[#6E736A] dark:text-[#8B9186]">
-                    Merchant Support &amp; Feedback
+                  <p className="text-xs text-[#6E6E73] dark:text-[#86868B]">
+                    General Inquiries
                   </p>
                   <a
                     href="mailto:hello@simpbook.in"
-                    className="text-sm font-semibold text-[#181A17] dark:text-[#F2F1EB] hover:text-[#146C43] dark:hover:text-[#4ADE80]"
+                    className="text-sm font-semibold text-[#111214] dark:text-[#F5F5F7] hover:text-[#0066CC] dark:hover:text-[#2997FF] transition-colors"
                   >
                     hello@simpbook.in
                   </a>

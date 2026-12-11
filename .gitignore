@@ -16,12 +16,31 @@ coverage/
 *.pem
 *.key
 *.p12
+*.pfx
+*.keystore
+*.jks
+*.crt
+*.cer
+*.der
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+firebase-applet-config.json
 *service-account*.json
+*credentials*.json
+*.secret
 *.sqlite
 *.db
 
+# Backups & archives
+*.bak
+*.orig
+*.zip
+*.tar.gz
+
 # Platform / editor artifacts
 .aistudio/
+public/assets/aistudio/
 .vscode/
 .idea/
 *.swp

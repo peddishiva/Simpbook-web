@@ -1,14 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import {
   Mic,
   ArrowUpRight,
-  ArrowDownLeft,
   Check,
   RotateCcw,
   Search,
   ChevronRight,
-  CloudCheck,
 } from 'lucide-react';
 import { AndroidMockup } from './AndroidMockup';
 import { VoiceWaveform } from './VoiceWaveform';
@@ -19,124 +17,97 @@ const LazyHeroPhone3D = lazy(() =>
 
 interface HeroSectionProps {
   isDark: boolean;
-  onOpenEarlyAccess: () => void;
 }
 
 type VoiceStage = 'listening' | 'confirming' | 'recorded';
 
-export function HeroSection({ isDark, onOpenEarlyAccess }: HeroSectionProps) {
+const STAGE_STEPS: Array<{ id: VoiceStage; label: string; caption: string }> = [
+  {
+    id: 'listening',
+    label: 'Listening',
+    caption: 'Sample phrase: “Ravi ke khate mein 500 rupaye udhaar add karo.”',
+  },
+  {
+    id: 'confirming',
+    label: 'Parsing',
+    caption: 'Simulating parse: Ravi Verma · ₹500 Udhaar Given…',
+  },
+  {
+    id: 'recorded',
+    label: 'Previewed',
+    caption: '“₹500 udhaar Ravi ke khate mein add kar diya.” · Sample balance ₹1,750',
+  },
+];
+
+export function HeroSection({ isDark }: HeroSectionProps) {
   const [stage, setStage] = useState<VoiceStage>('listening');
+  const [autoAdvance, setAutoAdvance] = useState(true);
   const [replayCount, setReplayCount] = useState(0);
 
   useEffect(() => {
+    if (!autoAdvance) return;
     let timer1: ReturnType<typeof setTimeout> | undefined;
     let timer2: ReturnType<typeof setTimeout> | undefined;
 
     if (stage === 'listening') {
-      timer1 = setTimeout(() => setStage('confirming'), 1900);
+      timer1 = setTimeout(() => setStage('confirming'), 2200);
     } else if (stage === 'confirming') {
-      timer2 = setTimeout(() => setStage('recorded'), 1500);
+      timer2 = setTimeout(() => setStage('recorded'), 1600);
     }
 
     return () => {
       if (timer1) clearTimeout(timer1);
       if (timer2) clearTimeout(timer2);
     };
-  }, [stage, replayCount]);
+  }, [stage, replayCount, autoAdvance]);
 
   const raviBalance = stage === 'recorded' ? 1750 : 1250;
   const totalReceive = stage === 'recorded' ? 25350 : 24850;
   const todayUdhaar = stage === 'recorded' ? 2450 : 1950;
+  const currentStageMeta = STAGE_STEPS.find((s) => s.id === stage) ?? STAGE_STEPS[0];
 
   const replayVoiceDemo = () => {
+    setAutoAdvance(true);
     setStage('listening');
     setReplayCount((c) => c + 1);
   };
 
+  const selectStageManually = (nextStage: VoiceStage) => {
+    setAutoAdvance(false);
+    setStage(nextStage);
+  };
+
+  // Clean, unobstructed hardware fallback when WebGL is unavailable
   const phoneFallback = (
-    <div className="relative flex w-full justify-center">
-      {/* Floating Card Top-Left: Recent Payment Activity */}
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, delay: 0.15 }}
-        className="hidden sm:block absolute -left-2 top-12 z-20 w-56 rounded-2xl border border-[#E5E2D9] dark:border-[#2A2F28] bg-white dark:bg-[#1C201B] p-3.5 shadow-[0_12px_30px_-10px_rgba(24,26,23,0.14)] dark:shadow-[0_16px_36px_-10px_rgba(0,0,0,0.55)]"
-      >
-        <div className="flex items-center justify-between text-xs text-[#6E736A] dark:text-[#8B9186]">
-          <span>Recent Payment</span>
-          <span>11:18 AM</span>
-        </div>
-        <div className="mt-1.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E8F3EC] dark:bg-[#146C43]/25 text-[#146C43] dark:text-[#4ADE80]">
-              <ArrowDownLeft className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-xs font-semibold text-[#181A17] dark:text-[#F2F1EB]">
-                Priya Hardware
-              </p>
-              <p className="text-[11px] text-[#6E736A] dark:text-[#8B9186]">
-                Payment received
-              </p>
-            </div>
-          </div>
-          <span className="font-mono-num text-sm font-semibold text-[#146C43] dark:text-[#4ADE80]">
-            +₹1,200
-          </span>
-        </div>
-      </motion.div>
-
-      {/* Floating Card Bottom-Right: Offline Sync Ready */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, delay: 0.25 }}
-        className="hidden sm:block absolute -right-2 bottom-20 z-20 w-52 rounded-2xl border border-[#E5E2D9] dark:border-[#2A2F28] bg-white dark:bg-[#1C201B] p-3.5 shadow-[0_12px_30px_-10px_rgba(24,26,23,0.14)] dark:shadow-[0_16px_36px_-10px_rgba(0,0,0,0.55)]"
-      >
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F3EC] dark:bg-[#146C43]/25 text-[#146C43] dark:text-[#4ADE80]">
-            <CloudCheck className="h-4 w-4" />
-          </span>
-          <div>
-            <p className="text-xs font-semibold text-[#181A17] dark:text-[#F2F1EB]">
-              Backed up locally
-            </p>
-            <p className="text-[11px] text-[#6E736A] dark:text-[#8B9186]">
-              Works offline · Cloud synced
-            </p>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Realistic Android Phone Fallback */}
+    <div className="flex w-full justify-center py-4">
       <AndroidMockup time="11:24">
-        <div className="border-b border-[#E5E2D9] dark:border-[#2A2F28] bg-white dark:bg-[#1C201B] px-4 pt-3 pb-3.5">
+        <div className="border-b border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#12141A] px-4 pt-3 pb-3.5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] text-[#6E736A] dark:text-[#8B9186]">
+              <p className="text-[11px] text-[#6E6E73] dark:text-[#86868B]">
                 Lakshmi General Store
               </p>
-              <h2 className="font-display text-base font-bold text-[#181A17] dark:text-[#F2F1EB]">
+              <h2 className="font-display text-base font-bold text-[#111214] dark:text-[#F5F5F7]">
                 Customer Ledger
               </h2>
             </div>
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] dark:border-[#343A31] bg-[#FAF9F5] dark:bg-[#141713] px-2.5 py-1 text-[11px] font-medium text-[#4B5048] dark:text-[#B8BCB3]">
-              <span>EN / हिं / తె</span>
-            </div>
+            <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#86868B]">
+              EN · हिं · తె
+            </span>
           </div>
 
-          <div className="mt-3 rounded-xl bg-[#181A17] dark:bg-[#232822] p-3 text-white">
+          <div className="mt-3 rounded-2xl bg-[#111214] dark:bg-[#1C1F26] p-3.5 text-white">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] text-white/70">Total to receive</p>
+                <p className="text-[11px] text-white/65">Total to receive</p>
                 <p className="font-mono-num text-xl font-semibold tracking-tight">
                   ₹{totalReceive.toLocaleString('en-IN')}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-[11px] text-white/70">Today</p>
-                <p className="font-mono-num text-xs font-medium text-[#86EFAC]">
-                  +₹3,400 In · ₹{todayUdhaar.toLocaleString('en-IN')} Out
+                <p className="text-[11px] text-white/65">Today</p>
+                <p className="font-mono-num text-xs font-medium text-[#66B2FF]">
+                  +₹3,400 In · ₹{todayUdhaar.toLocaleString('en-IN')} Udhaar
                 </p>
               </div>
             </div>
@@ -144,34 +115,34 @@ export function HeroSection({ isDark, onOpenEarlyAccess }: HeroSectionProps) {
         </div>
 
         <div className="px-4 pt-3 pb-2">
-          <div className="flex items-center gap-2 rounded-lg border border-[#E5E2D9] dark:border-[#2A2F28] bg-white dark:bg-[#1C201B] px-2.5 py-1.5 text-xs text-[#6E736A] dark:text-[#8B9186]">
+          <div className="flex items-center gap-2 rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-[#F5F5F7] dark:bg-[#171920] px-3 py-1.5 text-xs text-[#6E6E73] dark:text-[#86868B]">
             <Search className="h-3.5 w-3.5" />
-            <span>Search 42 customers...</span>
+            <span>Search 42 sample customers...</span>
           </div>
         </div>
 
-        <div className="flex-1 divide-y divide-[#EFECE4] dark:divide-[#2A2F28] overflow-hidden px-4">
+        <div className="flex-1 divide-y divide-black/[0.05] dark:divide-white/[0.06] overflow-hidden px-4">
           <div
             className={`flex items-center justify-between py-2.5 transition-colors duration-200 ${
               stage === 'recorded'
-                ? 'bg-[#E8F3EC]/50 dark:bg-[#146C43]/20 -mx-2 px-2 rounded-lg'
+                ? 'bg-[#0066CC]/[0.07] dark:bg-[#2997FF]/[0.12] -mx-2 px-2 rounded-xl'
                 : ''
             }`}
           >
             <div>
               <div className="flex items-center gap-1.5">
-                <p className="text-xs font-semibold text-[#181A17] dark:text-[#F2F1EB]">
+                <p className="text-xs font-semibold text-[#111214] dark:text-[#F5F5F7]">
                   Ravi Verma
                 </p>
                 {stage === 'recorded' && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#146C43] dark:text-[#4ADE80]">
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#0066CC] dark:text-[#2997FF]">
                     <Check className="h-3 w-3" />
                     Updated
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#6E736A] dark:text-[#8B9186]">
-                {stage === 'recorded' ? 'Just now · Voice entry (+₹500)' : 'Today · 10:15 AM'}
+              <p className="text-[11px] text-[#6E6E73] dark:text-[#86868B]">
+                {stage === 'recorded' ? 'Just now · Voice (+₹500)' : 'Today · 10:15 AM'}
               </p>
             </div>
             <div className="text-right">
@@ -186,10 +157,10 @@ export function HeroSection({ isDark, onOpenEarlyAccess }: HeroSectionProps) {
 
           <div className="flex items-center justify-between py-2.5">
             <div>
-              <p className="text-xs font-semibold text-[#181A17] dark:text-[#F2F1EB]">
+              <p className="text-xs font-semibold text-[#111214] dark:text-[#F5F5F7]">
                 Anitha Rao
               </p>
-              <p className="text-[11px] text-[#6E736A] dark:text-[#8B9186]">Today · 09:40 AM</p>
+              <p className="text-[11px] text-[#6E6E73] dark:text-[#86868B]">Today · 09:40 AM</p>
             </div>
             <div className="text-right">
               <p className="font-mono-num text-xs font-semibold text-[#B45309] dark:text-[#FBBF24]">
@@ -202,26 +173,32 @@ export function HeroSection({ isDark, onOpenEarlyAccess }: HeroSectionProps) {
           </div>
         </div>
 
-        <div className="mx-3 mb-3 rounded-2xl border border-[#DCE8E0] dark:border-[#2A3A30] bg-white dark:bg-[#1C201B] p-3 shadow-sm">
+        <div className="mx-3 mb-3 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-[#F5F5F7] dark:bg-[#171920] p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#146C43] dark:bg-[#198754] text-white">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0066CC] dark:bg-[#2997FF] text-white dark:text-black">
                 <Mic className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-semibold text-[#181A17] dark:text-[#F2F1EB]">
+                <p className="truncate text-[11px] font-semibold text-[#111214] dark:text-[#F5F5F7]">
                   {stage === 'listening'
-                    ? '“Ravi ki khata mein 500…”'
-                    : '“₹500 udhaar add kar diya”'}
+                    ? '“Ravi ke khate mein 500…”'
+                    : stage === 'confirming'
+                      ? 'Parsing: Ravi · ₹500 Udhaar'
+                      : '“₹500 udhaar add kar diya”'}
                 </p>
-                <p className="text-[10px] text-[#6E736A] dark:text-[#8B9186]">
-                  {stage === 'recorded' ? 'Saved to Ravi Verma' : 'Voice assistant active'}
+                <p className="text-[10px] text-[#6E6E73] dark:text-[#86868B]">
+                  {stage === 'recorded'
+                    ? 'Sample updated · Ravi Verma'
+                    : stage === 'confirming'
+                      ? 'Confirming sample entry…'
+                      : 'Simulated voice preview'}
                 </p>
               </div>
             </div>
             <div className="shrink-0">
               {stage === 'recorded' ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#146C43] dark:text-[#4ADE80]">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0066CC] dark:text-[#2997FF]">
                   <ArrowUpRight className="h-3.5 w-3.5" />
                   ₹500
                 </span>
@@ -236,128 +213,122 @@ export function HeroSection({ isDark, onOpenEarlyAccess }: HeroSectionProps) {
   );
 
   return (
-    <section className="relative overflow-hidden border-b border-[#E5E2D9] dark:border-[#2A2F28] ledger-grid-bg">
-      <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
-          {/* Left Copy & Interactive Voice Narrative */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            className="lg:col-span-6"
-          >
-            <p className="text-sm font-medium text-[#146C43] dark:text-[#4ADE80] tracking-tight">
-              Your business. Your books. Simply managed.
-            </p>
+    <section className="relative overflow-hidden bg-white dark:bg-black pt-10 pb-16 sm:pt-14 sm:pb-24 lg:pt-16 lg:pb-28 transition-colors duration-200">
+      <div className="mx-auto max-w-[1120px] px-5 sm:px-6 lg:px-8">
+        {/* Centered Monumental Typography */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto max-w-4xl text-center"
+        >
+          <p className="text-[13px] sm:text-sm font-medium tracking-[-0.01em] text-[#0066CC] dark:text-[#2997FF]">
+            Simpbook · Digital Bookkeeping for Android
+          </p>
 
-            <h1 className="mt-4 font-display text-[clamp(2.35rem,4.3vw,3.75rem)] font-bold leading-[1.06] tracking-tight text-[#181A17] dark:text-[#F2F1EB]">
-              Your business ledger.
-              <br />
-              Now speaks your language.
-            </h1>
+          <h1 className="mt-3 font-display text-[clamp(2.45rem,6vw,4.9rem)] font-bold leading-[1.03] tracking-[-0.04em] text-[#111214] dark:text-[#F5F5F7]">
+            Your business ledger.
+            <br />
+            Spoken into order.
+          </h1>
 
-            <p className="mt-5 max-w-[54ch] text-base leading-relaxed text-[#4B5048] dark:text-[#B8BCB3] sm:text-lg">
-              Track udhaar, record payments, and manage customer accounts effortlessly.
-              Just speak naturally or make a few taps. Simpbook takes care of the bookkeeping.
-            </p>
+          <p className="mx-auto mt-4 sm:mt-5 max-w-[54ch] text-[16px] sm:text-[19px] leading-[1.48] tracking-[-0.01em] text-[#6E6E73] dark:text-[#A1A1A6]">
+            Track udhaar, record payments, and manage customer accounts effortlessly in
+            English, Telugu, and Hindi — just speak naturally or tap.
+          </p>
 
-            {/* Primary & Secondary CTAs */}
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+          {/* Clean Apple-Style Action Pair */}
+          <div className="mt-6 sm:mt-7 flex flex-wrap items-center justify-center gap-4 sm:gap-7">
+            <a
+              href="#showcase"
+              className="inline-flex h-11 sm:h-12 items-center justify-center rounded-full bg-[#0066CC] dark:bg-[#2997FF] px-7 text-[15px] font-medium tracking-[-0.01em] text-white dark:text-black transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066CC] dark:focus-visible:outline-[#2997FF] whitespace-nowrap shrink-0"
+            >
+              Explore Simpbook
+            </a>
+
+            <a
+              href="#coming-soon"
+              className="group inline-flex items-center gap-1 text-[16px] font-medium tracking-[-0.01em] text-[#0066CC] dark:text-[#2997FF] transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0066CC] dark:focus-visible:outline-[#2997FF] whitespace-nowrap shrink-0"
+            >
+              <span>Android V1 Coming Soon</span>
+              <ChevronRight className="h-4.5 w-4.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </a>
+          </div>
+        </motion.div>
+
+        {/* Unobstructed Flagship 3D Smartphone Centerpiece */}
+        <motion.div
+          initial={{ opacity: 0, y: 26 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+          className="relative mx-auto mt-5 sm:mt-6 max-w-[680px]"
+        >
+          {/* Subtle studio floor radial wash */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-10 bottom-6 h-40 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.06)_0%,rgba(0,0,0,0)_72%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(41,151,255,0.12)_0%,rgba(41,151,255,0)_72%)]"
+          />
+
+          <Suspense fallback={phoneFallback}>
+            <LazyHeroPhone3D stage={stage} isDark={isDark} fallback={phoneFallback} />
+          </Suspense>
+
+          {/* Whisper-Quiet Interactive Voice Stage Bar */}
+          <div className="mx-auto mt-2 max-w-xl text-center">
+            <div
+              aria-live="polite"
+              className="flex items-center justify-center gap-3 text-sm text-[#111214] dark:text-[#F5F5F7]"
+            >
+              <VoiceWaveform active={stage === 'listening'} barCount={6} className="shrink-0" />
+              <p className="font-medium tracking-[-0.01em] leading-snug">
+                {currentStageMeta.caption}
+              </p>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+              <div
+                role="tablist"
+                aria-label="Live hero screen stage"
+                className="inline-flex items-center rounded-full bg-[#F5F5F7] dark:bg-[#14161C] p-1 border border-black/[0.06] dark:border-white/[0.08]"
+              >
+                {STAGE_STEPS.map((item, idx) => {
+                  const active = stage === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => selectStageManually(item.id)}
+                      className={`rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066CC] dark:focus-visible:outline-[#2997FF] cursor-pointer ${
+                        active
+                          ? 'bg-white dark:bg-[#23262F] text-[#111214] dark:text-[#F5F5F7] shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
+                          : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#111214] dark:hover:text-[#F5F5F7]'
+                      }`}
+                    >
+                      <span className="hidden sm:inline">0{idx + 1} · </span>
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               <button
                 type="button"
-                onClick={onOpenEarlyAccess}
-                className="inline-flex items-center justify-center rounded-xl bg-[#146C43] dark:bg-[#198754] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-[#0F5132] dark:hover:bg-[#1FA063] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#146C43] dark:focus-visible:outline-[#4ADE80] whitespace-nowrap shrink-0 cursor-pointer"
+                onClick={replayVoiceDemo}
+                aria-label="Replay voice demo"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#111214] dark:hover:text-[#F5F5F7] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066CC] dark:focus-visible:outline-[#2997FF] cursor-pointer"
               >
-                Get Started
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Replay</span>
               </button>
-              <a
-                href="#showcase"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#D8D4C8] dark:border-[#343A31] bg-white dark:bg-[#1C201B] px-6 py-3 text-sm font-semibold text-[#181A17] dark:text-[#F2F1EB] transition-colors duration-150 hover:bg-[#F3F1EA] dark:hover:bg-[#252A23] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#146C43] dark:focus-visible:outline-[#4ADE80] whitespace-nowrap shrink-0"
-              >
-                Explore Simpbook
-                <ChevronRight className="h-4 w-4 text-[#4B5048] dark:text-[#B8BCB3]" />
-              </a>
             </div>
 
-            {/* Interactive Voice Entry Demonstration Card */}
-            <div className="mt-10 rounded-2xl border border-[#E5E2D9] dark:border-[#2A2F28] bg-white dark:bg-[#1C201B] p-5 shadow-[0_8px_24px_-12px_rgba(24,26,23,0.08)] dark:shadow-none">
-              <div className="flex items-center justify-between gap-4 border-b border-[#EFECE4] dark:border-[#2A2F28] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F3EC] dark:bg-[#146C43]/25 text-[#146C43] dark:text-[#4ADE80]">
-                    <Mic className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="text-xs font-semibold text-[#181A17] dark:text-[#F2F1EB]">
-                      Live Voice Bookkeeping Preview
-                    </p>
-                    <p className="text-xs text-[#6E736A] dark:text-[#8B9186]">
-                      {stage === 'listening'
-                        ? 'Listening in Hindi / Hinglish...'
-                        : stage === 'confirming'
-                          ? 'Parsing party & amount...'
-                          : 'Entry recorded in Ravi Verma’s khata'}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={replayVoiceDemo}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] dark:border-[#343A31] bg-[#FAF9F5] dark:bg-[#141713] px-3 py-1.5 text-xs font-medium text-[#181A17] dark:text-[#F2F1EB] transition-colors hover:bg-[#F3F1EA] dark:hover:bg-[#252A23] whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <RotateCcw className="h-3.5 w-3.5 text-[#4B5048] dark:text-[#B8BCB3]" />
-                  Replay voice
-                </button>
-              </div>
-
-              <div className="mt-4 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="text-xs font-medium text-[#6E736A] dark:text-[#8B9186]">
-                      Shopkeeper
-                    </span>
-                    <p className="mt-0.5 text-sm font-medium text-[#181A17] dark:text-[#F2F1EB]">
-                      “Ravi ki khata mein 500 rupaye udhaar add karo.”
-                    </p>
-                  </div>
-                  <VoiceWaveform active={stage === 'listening'} barCount={10} className="shrink-0 mt-2" />
-                </div>
-
-                <AnimatePresence mode="wait">
-                  {stage !== 'listening' && (
-                    <motion.div
-                      key="simpbook-reply"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="rounded-xl bg-[#F3F1EA] dark:bg-[#141713] px-3.5 py-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#146C43] dark:text-[#4ADE80]">
-                          Simpbook
-                        </span>
-                        <span className="text-xs text-[#6E736A] dark:text-[#8B9186]">
-                          {stage === 'recorded' ? 'Saved · ₹500 Udhaar' : 'Confirming...'}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-sm font-medium text-[#181A17] dark:text-[#F2F1EB]">
-                        “₹500 udhaar Ravi ke account mein add kar diya.”
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Right Column: Interactive 3D Smartphone + 5 Floating 3D UI Elements */}
-          <div className="relative lg:col-span-6 flex flex-col items-center justify-center">
-            <Suspense fallback={phoneFallback}>
-              <LazyHeroPhone3D stage={stage} isDark={isDark} fallback={phoneFallback} />
-            </Suspense>
+            <p className="mt-3 text-[11px] text-[#6E6E73] dark:text-[#86868B]">
+              Move pointer or drag to tilt in 3D · Simulated sample preview
+            </p>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

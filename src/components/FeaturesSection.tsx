@@ -1,431 +1,523 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  Mic,
-  BookOpen,
-  ArrowLeftRight,
-  Languages,
-  WifiOff,
-  ShieldCheck,
-  FileEdit,
-  BarChart3,
-  Check,
-  Lock,
-} from 'lucide-react';
-import { VoiceWaveform } from './VoiceWaveform';
-import { Tilt3DCard } from './three/Tilt3DCard';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Plus, RotateCcw, BookOpen, Check, FileEdit } from 'lucide-react';
+import { GENERATED_IMAGES, WEEKLY_INSIGHTS_DATA } from '../data/simpbookData';
+
+interface WorkflowStep {
+  number: string;
+  title: string;
+  description: string;
+  image: string;
+  imageAlt: string;
+  caption: string;
+}
+
+const WORKFLOW_STEPS: WorkflowStep[] = [
+  {
+    number: '01',
+    title: 'Add your customers.',
+    description:
+      'Create a digital khata for each regular customer in seconds with their name, shop or locality, and opening balance.',
+    image: GENERATED_IMAGES.ledgerStillLife,
+    imageAlt: 'Android smartphone beside a traditional stitched paper accounting ledger',
+    caption: 'Meena Provisions · Opening balance ₹0 · Saved',
+  },
+  {
+    number: '02',
+    title: 'Record transactions.',
+    description:
+      'Speak naturally in English, Telugu, or Hindi — or tap the clean keypad to log credit and payment entries in seconds.',
+    image: GENERATED_IMAGES.merchantCounter,
+    imageAlt: 'Local shopkeeper at counter holding smartphone beside paper ledger',
+    caption: '“Meena ke khate mein 450 udhaar” · Recorded at 10:42 AM',
+  },
+  {
+    number: '03',
+    title: 'Stay in control.',
+    description:
+      'Check accurate customer balances, chronological transaction history, and pending collections whenever you open the app.',
+    image: GENERATED_IMAGES.marketShop,
+    imageAlt: 'Merchant reviewing customer accounts on Android phone',
+    caption: 'Running due ₹1,850 across 4 sample entries · Updated',
+  },
+];
+
+function EditorialPhoto({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-[28px] bg-[#F5F5F7] dark:bg-[#14171E] p-8 text-center">
+        <BookOpen className="h-9 w-9 text-[#0066CC] dark:text-[#2997FF]" />
+        <p className="mt-3 max-w-xs text-sm text-[#6E6E73] dark:text-[#86868B]">{alt}</p>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={1200}
+      height={900}
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      className="aspect-[4/3] w-full object-cover"
+    />
+  );
+}
 
 export function FeaturesSection() {
-  const [voicePlaying, setVoicePlaying] = useState(false);
-  const [selectedLang, setSelectedLang] = useState<'EN' | 'TE' | 'HI'>('HI');
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [khataAdded, setKhataAdded] = useState(false);
+  const [activeDayIdx, setActiveDayIdx] = useState<number>(WEEKLY_INSIGHTS_DATA.length - 1);
+  const [workflowStepIdx, setWorkflowStepIdx] = useState<number>(0);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  const handleTestVoice = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setVoicePlaying(true);
-    timerRef.current = setTimeout(() => setVoicePlaying(false), 1800);
-  };
-
-  const langMap = {
-    EN: {
-      phrase: '“Add 500 credit to Ravi Verma”',
-      result: 'Added ₹500 Udhaar · English',
-    },
-    TE: {
-      phrase: '“రవి ఖాతాలో 500 రూపాయలు ఉదార్”',
-      result: 'రవి ఖాతా ₹500 జమ · తెలుగు',
-    },
-    HI: {
-      phrase: '“रवि के खाते में 500 रुपये उधार जोड़ दो”',
-      result: 'रवि खाता ₹500 उधार · हिन्दी',
-    },
-  };
+  const selectedInsight = WEEKLY_INSIGHTS_DATA[activeDayIdx] ?? WEEKLY_INSIGHTS_DATA[0];
+  const weeklyCollectionsTotal = WEEKLY_INSIGHTS_DATA.reduce(
+    (sum, item) => sum + item.collected,
+    0
+  );
+  const activeStep = WORKFLOW_STEPS[workflowStepIdx] ?? WORKFLOW_STEPS[0];
+  const maxBarValue = 5000;
 
   return (
     <section
       id="features"
-      className="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F5] dark:bg-[#111310] py-20 sm:py-28 transition-colors duration-200"
+      className="border-t border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-black py-24 sm:py-32 lg:py-40 transition-colors duration-200"
     >
-      <div className="mx-auto max-w-[1160px] px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#146C43] dark:text-[#4ADE80]">
-            Purpose-Built Capabilities
+      <div className="mx-auto max-w-[1160px] px-5 sm:px-6 lg:px-8">
+        {/* Section Intro */}
+        <div className="mx-auto max-w-3xl text-center" data-story-reveal>
+          <p className="text-[13px] font-medium text-[#0066CC] dark:text-[#2997FF]">
+            Designed for Real Counters
           </p>
-          <h2 className="mt-3 font-display text-[clamp(2rem,3.6vw,3rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[#181A17] dark:text-[#F5F5F7]">
-            Every tool a local business needs, without accounting bloat.
+          <h2 className="mt-3 font-display text-[clamp(2.15rem,4.6vw,3.85rem)] font-bold leading-[1.05] tracking-[-0.035em] text-[#111214] dark:text-[#F5F5F7]">
+            Every tool a local business needs.
+            <br className="hidden sm:inline" /> Zero accounting bloat.
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-[#6E736A] dark:text-[#989E93] sm:text-lg">
-            Designed around real counter workflows: quick speech, clear customer ledgers,
-            and reliable records.
-          </p>
         </div>
 
-        {/* Apple-Inspired Bento Grid — Airy Spacing & Unstuffed Surfaces */}
-        <div className="mt-14 sm:mt-16 grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-6">
-          {/* 1. Voice-powered bookkeeping (Wide spotlight: col-span-4) */}
-          <Tilt3DCard maxTiltDeg={3.5} className="md:col-span-4 flex">
-            <article className="flex w-full flex-col justify-between rounded-[28px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#181B17] p-7 sm:p-9 shadow-[0_12px_36px_-18px_rgba(24,26,23,0.08)] dark:shadow-none">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="max-w-md">
-                  <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-[#146C43] dark:text-[#4ADE80]">
-                    <Mic className="h-3.5 w-3.5" />
-                    <span>Voice-powered bookkeeping</span>
-                  </div>
-                  <h3 className="mt-2.5 font-display text-2xl sm:text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#181A17] dark:text-[#F5F5F7]">
-                    Speak naturally to record without forms.
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#4B5048] dark:text-[#A1A79C]">
-                    Hold the mic while packing an order. Simpbook identifies the customer,
-                    amount, and udhaar or payment automatically.
-                  </p>
-                </div>
+        {/* Editorial Alternating Chapters */}
+        <div className="mt-20 sm:mt-28 space-y-24 sm:space-y-32 lg:space-y-40">
+          {/* Chapter 01 — Digital Customer Khata (Text Left, Product Visual Right) */}
+          <div
+            data-story-reveal
+            className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16"
+          >
+            <div className="lg:col-span-5">
+              <p className="font-mono-num text-xs font-medium text-[#6E6E73] dark:text-[#86868B]">
+                01 · Digital Customer Khata
+              </p>
+              <h3 className="mt-3 font-display text-[clamp(1.85rem,3.4vw,2.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#111214] dark:text-[#F5F5F7]">
+                Every customer. One running truth.
+              </h3>
+              <p className="mt-5 text-[16px] sm:text-[17px] leading-[1.6] text-[#6E6E73] dark:text-[#86868B]">
+                Give every regular buyer an individual digital khata with chronological entries,
+                item notes, and exact running balances — always readable in seconds.
+              </p>
+
+              <div className="mt-8">
                 <button
                   type="button"
-                  onClick={handleTestVoice}
-                  className="rounded-full bg-[#E8F3EC] dark:bg-[#146C43]/25 px-4 py-2 text-xs font-semibold text-[#146C43] dark:text-[#4ADE80] transition-colors hover:bg-[#d8ebdf] dark:hover:bg-[#146C43]/35 whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={() => setKhataAdded((prev) => !prev)}
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-black/[0.12] dark:border-white/[0.15] px-5 text-sm font-medium text-[#111214] dark:text-[#F5F5F7] transition-colors hover:bg-[#F5F5F7] dark:hover:bg-[#14171E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066CC] dark:focus-visible:outline-[#2997FF] cursor-pointer"
                 >
-                  {voicePlaying ? 'Parsing speech...' : 'Test voice parser'}
+                  {khataAdded ? (
+                    <>
+                      <RotateCcw className="h-4 w-4 text-[#6E6E73] dark:text-[#86868B]" />
+                      Reset balance
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 text-[#0066CC] dark:text-[#2997FF]" />
+                      Try adding ₹350 udhaar
+                    </>
+                  )}
                 </button>
               </div>
+            </div>
 
-              <div className="mt-8 grid grid-cols-1 gap-6 rounded-2xl bg-[#F7F6F2] dark:bg-[#121411] p-5 sm:grid-cols-2 sm:items-center">
+            <div className="lg:col-span-7">
+              <div className="rounded-[28px] sm:rounded-[32px] bg-[#F5F5F7] dark:bg-[#0E1014] p-4 sm:p-10">
+                <div className="rounded-[22px] sm:rounded-[24px] bg-white dark:bg-[#14171E] p-5 sm:p-8 shadow-[0_20px_50px_-28px_rgba(0,0,0,0.12)] dark:shadow-none border border-black/[0.05] dark:border-white/[0.06]">
+                  <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.08] pb-6">
+                    <div>
+                      <p className="text-xs font-medium text-[#6E6E73] dark:text-[#86868B]">
+                        Customer Khata · Sri Sai Provisions
+                      </p>
+                      <p className="mt-1 font-display text-2xl font-bold tracking-[-0.02em] text-[#111214] dark:text-[#F5F5F7]">
+                        Anitha Rao
+                      </p>
+                    </div>
+                    <div className="text-left sm:text-right">
+                      <p className="text-xs font-medium text-[#6E6E73] dark:text-[#86868B]">
+                        Outstanding Balance
+                      </p>
+                      <p className="mt-0.5 font-mono-num text-3xl font-bold tracking-tight text-[#B45309] dark:text-[#FBBF24]">
+                        ₹{khataAdded ? '4,550' : '4,200'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-2 divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                    <AnimatePresence initial={false}>
+                      {khataAdded && (
+                        <motion.div
+                          key="new-sugar-row"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.25 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="flex items-center justify-between py-4 -mx-3 px-3 rounded-xl bg-[#0066CC]/[0.06] dark:bg-[#2997FF]/[0.12]">
+                            <div>
+                              <p className="text-sm font-semibold text-[#111214] dark:text-[#F5F5F7]">
+                                Sugar 5kg
+                              </p>
+                              <p className="mt-0.5 text-xs text-[#0066CC] dark:text-[#2997FF]">
+                                Sample entry · Interactive preview
+                              </p>
+                            </div>
+                            <span className="font-mono-num text-base font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                              Udhaar ₹350
+                            </span>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <div className="flex items-center justify-between py-4">
+                      <div>
+                        <p className="text-sm font-medium text-[#111214] dark:text-[#F5F5F7]">
+                          Rice 25kg bag
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#6E6E73] dark:text-[#86868B]">
+                          Today · 09:40 AM · Voice entry
+                        </p>
+                      </div>
+                      <span className="font-mono-num text-base font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                        Udhaar ₹1,450
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between py-4">
+                      <div>
+                        <p className="text-sm font-medium text-[#111214] dark:text-[#F5F5F7]">
+                          UPI Payment Received
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#6E6E73] dark:text-[#86868B]">
+                          02 Dec · Manual entry
+                        </p>
+                      </div>
+                      <span className="font-mono-num text-base font-semibold text-[#0066CC] dark:text-[#2997FF]">
+                        Paid ₹1,000
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between py-4">
+                      <div>
+                        <p className="text-sm font-medium text-[#111214] dark:text-[#F5F5F7]">
+                          Cooking Oil 15L tin
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#6E6E73] dark:text-[#86868B]">
+                          29 Nov · Voice entry
+                        </p>
+                      </div>
+                      <span className="font-mono-num text-base font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                        Udhaar ₹3,750
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Chapter 02 — Daily Cashflow & Receivables (Visual Left, Text Right) */}
+          <div
+            data-story-reveal
+            className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16"
+          >
+            <div className="order-2 lg:order-1 lg:col-span-7">
+              <div className="rounded-[28px] sm:rounded-[32px] bg-[#F5F5F7] dark:bg-[#0E1014] p-4 sm:p-10">
+                <div className="rounded-[22px] sm:rounded-[24px] bg-white dark:bg-[#14171E] p-4 sm:p-8 shadow-[0_20px_50px_-28px_rgba(0,0,0,0.12)] dark:shadow-none border border-black/[0.05] dark:border-white/[0.06]">
+                  <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.08] pb-5">
+                    <div>
+                      <p className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
+                        7-Day Cashflow · {selectedInsight.day}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-baseline gap-6">
+                        <div>
+                          <span className="text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+                            Collected
+                          </span>
+                          <p className="font-mono-num text-2xl font-bold text-[#0066CC] dark:text-[#2997FF]">
+                            ₹{selectedInsight.collected.toLocaleString('en-IN')}
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+                            Udhaar Given
+                          </span>
+                          <p className="font-mono-num text-2xl font-bold text-[#B45309] dark:text-[#FBBF24]">
+                            ₹{selectedInsight.udhaar.toLocaleString('en-IN')}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+                      Tap any day to inspect
+                    </p>
+                  </div>
+
+                  {/* Minimalist Precision Bar Visualization */}
+                  <div className="mt-6 sm:mt-7 grid grid-cols-7 gap-1 sm:gap-3 items-end h-[180px]">
+                    {WEEKLY_INSIGHTS_DATA.map((item, idx) => {
+                      const isSelected = idx === activeDayIdx;
+                      const colPct = Math.max(16, Math.round((item.collected / maxBarValue) * 100));
+                      const udhPct = Math.max(14, Math.round((item.udhaar / maxBarValue) * 100));
+
+                      return (
+                        <button
+                          key={item.day}
+                          type="button"
+                          onMouseEnter={() => setActiveDayIdx(idx)}
+                          onFocus={() => setActiveDayIdx(idx)}
+                          onClick={() => setActiveDayIdx(idx)}
+                          aria-label={`${item.day}: Collected ₹${item.collected}, Udhaar ₹${item.udhaar}`}
+                          className={`group flex h-full flex-col items-center justify-end gap-2 sm:gap-2.5 rounded-xl sm:rounded-2xl px-0.5 sm:px-1 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066CC] dark:focus-visible:outline-[#2997FF] cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#F5F5F7] dark:bg-[#1C202B]'
+                              : 'hover:bg-black/[0.025] dark:hover:bg-white/[0.03]'
+                          }`}
+                        >
+                          <div className="flex h-[126px] w-full items-end justify-center gap-1 sm:gap-1.5">
+                            <div
+                              className={`w-2 sm:w-3.5 rounded-full transition-all duration-300 ${
+                                isSelected
+                                  ? 'bg-[#0066CC] dark:bg-[#2997FF]'
+                                  : 'bg-[#0066CC]/30 dark:bg-[#2997FF]/30 group-hover:bg-[#0066CC]/55'
+                              }`}
+                              style={{ height: `${colPct}%` }}
+                            />
+                            <div
+                              className={`w-2 sm:w-3.5 rounded-full transition-all duration-300 ${
+                                isSelected
+                                  ? 'bg-[#D97706] dark:bg-[#FBBF24]'
+                                  : 'bg-[#D97706]/30 dark:bg-[#FBBF24]/30 group-hover:bg-[#D97706]/55'
+                              }`}
+                              style={{ height: `${udhPct}%` }}
+                            />
+                          </div>
+                          <span
+                            className={`text-[10.5px] sm:text-[11px] font-medium transition-colors ${
+                              isSelected
+                                ? 'text-[#111214] dark:text-[#F5F5F7]'
+                                : 'text-[#6E6E73] dark:text-[#A1A1A6]'
+                            }`}
+                          >
+                            {item.day}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="order-1 lg:order-2 lg:col-span-5">
+              <p className="font-mono-num text-xs font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
+                02 · Receivables &amp; Collections
+              </p>
+              <h3 className="mt-3 font-display text-[clamp(1.85rem,3.4vw,2.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#111214] dark:text-[#F5F5F7]">
+                Clarity over every rupee in and out.
+              </h3>
+              <p className="mt-5 text-[16px] sm:text-[17px] leading-[1.6] text-[#6E6E73] dark:text-[#A1A1A6]">
+                No complex accounting statements. Clear daily figures separate udhaar given from
+                payments collected so balances are never misread at closing time.
+              </p>
+
+              <div className="mt-8 grid grid-cols-3 gap-3 sm:gap-4 border-t border-black/[0.08] dark:border-white/[0.1] pt-6">
                 <div>
-                  <span className="text-[11px] font-medium text-[#6E736A] dark:text-[#8B9186]">
-                    Spoken at counter
-                  </span>
-                  <p className="mt-1 text-sm font-medium text-[#181A17] dark:text-[#F5F5F7]">
-                    “Suresh Textiles ka 1,800 rupaye payment jama karo.”
-                  </p>
-                  <div className="mt-3">
-                    <VoiceWaveform active={voicePlaying} barCount={12} />
-                  </div>
-                </div>
-                <div className="sm:border-l sm:border-black/[0.06] sm:dark:border-white/[0.08] sm:pl-6 space-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-[#6E736A] dark:text-[#8B9186]">Customer</span>
-                    <span className="font-semibold text-[#181A17] dark:text-[#F5F5F7]">
-                      Suresh Textiles
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#6E736A] dark:text-[#8B9186]">Type</span>
-                    <span className="font-semibold text-[#146C43] dark:text-[#4ADE80]">
-                      Payment Received
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#6E736A] dark:text-[#8B9186]">Amount</span>
-                    <span className="font-mono-num font-bold text-[#181A17] dark:text-[#F5F5F7]">
-                      ₹1,800
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </Tilt3DCard>
-
-          {/* 2. Digital customer khata (col-span-2) */}
-          <Tilt3DCard maxTiltDeg={4} className="md:col-span-2 flex">
-            <article className="flex w-full flex-col justify-between rounded-[28px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#181B17] p-7 sm:p-8 shadow-[0_12px_36px_-18px_rgba(24,26,23,0.08)] dark:shadow-none">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-[#146C43] dark:text-[#4ADE80]">
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>Digital customer khata</span>
-                </div>
-                <h3 className="mt-2.5 font-display text-xl font-bold tracking-[-0.015em] text-[#181A17] dark:text-[#F5F5F7]">
-                  Individual ledgers with full history.
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#4B5048] dark:text-[#A1A79C]">
-                  Every account displays running balances chronologically.
-                </p>
-              </div>
-
-              <div className="mt-7 rounded-2xl bg-[#F7F6F2] dark:bg-[#121411] p-4">
-                <div className="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-2.5">
-                  <span className="text-xs font-semibold text-[#181A17] dark:text-[#F5F5F7]">
-                    Anitha Rao
-                  </span>
-                  <span className="font-mono-num text-xs font-bold text-[#B45309] dark:text-[#FBBF24]">
-                    Due ₹4,200
-                  </span>
-                </div>
-                <div className="mt-3 space-y-2.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-[#6E736A] dark:text-[#989E93]">05 Dec · Rice 25kg</span>
-                    <span className="font-mono-num font-semibold text-[#B45309] dark:text-[#FBBF24]">
-                      +₹1,450
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#6E736A] dark:text-[#989E93]">02 Dec · UPI Paid</span>
-                    <span className="font-mono-num font-semibold text-[#146C43] dark:text-[#4ADE80]">
-                      -₹1,000
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#6E736A] dark:text-[#989E93]">29 Nov · Cooking Oil</span>
-                    <span className="font-mono-num font-semibold text-[#B45309] dark:text-[#FBBF24]">
-                      +₹3,750
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </Tilt3DCard>
-
-          {/* 3. Simple credit and payment tracking (col-span-3) */}
-          <Tilt3DCard maxTiltDeg={4} className="md:col-span-3 flex">
-            <article className="flex w-full flex-col justify-between rounded-[28px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#181B17] p-7 sm:p-8 shadow-[0_12px_36px_-18px_rgba(24,26,23,0.08)] dark:shadow-none">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-[#146C43] dark:text-[#4ADE80]">
-                  <ArrowLeftRight className="h-3.5 w-3.5" />
-                  <span>Credit &amp; payment tracking</span>
-                </div>
-                <h3 className="mt-2.5 font-display text-xl sm:text-[22px] font-bold tracking-[-0.015em] text-[#181A17] dark:text-[#F5F5F7]">
-                  Track udhaar, collections, and dues clearly.
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#4B5048] dark:text-[#A1A79C]">
-                  Clear labels distinguish credit given from payments received so balances are
-                  never misread.
-                </p>
-              </div>
-
-              <div className="mt-7 grid grid-cols-2 gap-3.5">
-                <div className="rounded-2xl bg-[#FEF3C7]/55 dark:bg-[#F59E0B]/12 p-4">
-                  <span className="text-xs font-medium text-[#92400E] dark:text-[#FCD34D]">
-                    Udhaar Given
-                  </span>
-                  <p className="mt-1.5 font-mono-num text-2xl font-bold tracking-tight text-[#92400E] dark:text-[#FBBF24]">
-                    ₹6,450
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#78350F]/80 dark:text-[#FDE68A]/75">
-                    9 entries this week
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-[#E8F3EC]/80 dark:bg-[#146C43]/22 p-4">
-                  <span className="text-xs font-medium text-[#0F5132] dark:text-[#86EFAC]">
-                    Payments In
-                  </span>
-                  <p className="mt-1.5 font-mono-num text-2xl font-bold tracking-tight text-[#0F5132] dark:text-[#4ADE80]">
-                    ₹8,900
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#146C43]/85 dark:text-[#86EFAC]/75">
-                    11 settlements
-                  </p>
-                </div>
-              </div>
-            </article>
-          </Tilt3DCard>
-
-          {/* 4. Multilingual experience (col-span-3) */}
-          <Tilt3DCard maxTiltDeg={4} className="md:col-span-3 flex">
-            <article className="flex w-full flex-col justify-between rounded-[28px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#181B17] p-7 sm:p-8 shadow-[0_12px_36px_-18px_rgba(24,26,23,0.08)] dark:shadow-none">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-[#146C43] dark:text-[#4ADE80]">
-                  <Languages className="h-3.5 w-3.5" />
-                  <span>Multilingual experience</span>
-                </div>
-                <h3 className="mt-2.5 font-display text-xl sm:text-[22px] font-bold tracking-[-0.015em] text-[#181A17] dark:text-[#F5F5F7]">
-                  Works in English, Telugu, and Hindi.
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#4B5048] dark:text-[#A1A79C]">
-                  Switch interface and voice recognition language anytime to match your counter.
-                </p>
-              </div>
-
-              <div className="mt-7 rounded-2xl bg-[#F7F6F2] dark:bg-[#121411] p-4">
-                <div className="flex items-center gap-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.05] p-1">
-                  {(
-                    [
-                      { id: 'EN', label: 'English' },
-                      { id: 'TE', label: 'తెలుగు' },
-                      { id: 'HI', label: 'हिन्दी' },
-                    ] as const
-                  ).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setSelectedLang(item.id)}
-                      className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                        selectedLang === item.id
-                          ? 'bg-white dark:bg-[#232822] text-[#181A17] dark:text-[#F5F5F7] shadow-xs'
-                          : 'text-[#6E736A] dark:text-[#989E93]'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-3.5">
-                  <p className="text-sm font-medium text-[#181A17] dark:text-[#F5F5F7]">
-                    {langMap[selectedLang].phrase}
-                  </p>
-                  <p className="mt-1 text-xs font-medium text-[#146C43] dark:text-[#4ADE80]">
-                    {langMap[selectedLang].result}
-                  </p>
-                </div>
-              </div>
-            </article>
-          </Tilt3DCard>
-
-          {/* 5. Offline-first functionality (col-span-2) */}
-          <Tilt3DCard maxTiltDeg={4} className="md:col-span-2 flex">
-            <article className="flex w-full flex-col justify-between rounded-[28px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#181B17] p-7 sm:p-8 shadow-[0_12px_36px_-18px_rgba(24,26,23,0.08)] dark:shadow-none">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-[#146C43] dark:text-[#4ADE80]">
-                  <WifiOff className="h-3.5 w-3.5" />
-                  <span>Offline-first</span>
-                </div>
-                <h3 className="mt-2.5 font-display text-xl font-bold tracking-[-0.015em] text-[#181A17] dark:text-[#F5F5F7]">
-                  Keep recording without internet.
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#4B5048] dark:text-[#A1A79C]">
-                  No spinning loaders during rush hour. Entries save straight to device storage.
-                </p>
-              </div>
-
-              <div className="mt-7 border-t border-black/[0.06] dark:border-white/[0.08] pt-4 text-xs">
-                <div className="flex items-center justify-between text-[#6E736A] dark:text-[#989E93]">
-                  <span>Network state</span>
-                  <span className="font-semibold text-[#B45309] dark:text-[#FBBF24]">
-                    No signal
-                  </span>
-                </div>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="font-medium text-[#181A17] dark:text-[#F5F5F7]">
-                    Kiran Dairy · ₹650
-                  </span>
-                  <span className="font-medium text-[#146C43] dark:text-[#4ADE80]">
-                    Saved locally
-                  </span>
-                </div>
-              </div>
-            </article>
-          </Tilt3DCard>
-
-          {/* 6. Secure cloud backup (col-span-2) */}
-          <Tilt3DCard maxTiltDeg={4} className="md:col-span-2 flex">
-            <article className="flex w-full flex-col justify-between rounded-[28px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#181B17] p-7 sm:p-8 shadow-[0_12px_36px_-18px_rgba(24,26,23,0.08)] dark:shadow-none">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-[#146C43] dark:text-[#4ADE80]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>Secure cloud backup</span>
-                </div>
-                <h3 className="mt-2.5 font-display text-xl font-bold tracking-[-0.015em] text-[#181A17] dark:text-[#F5F5F7]">
-                  Encrypted sync when back online.
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#4B5048] dark:text-[#A1A79C]">
-                  Switch phones without losing years of customer balances and history.
-                </p>
-              </div>
-
-              <div className="mt-7 border-t border-black/[0.06] dark:border-white/[0.08] pt-4 text-xs">
-                <div className="flex items-center gap-1.5 font-medium text-[#181A17] dark:text-[#F5F5F7]">
-                  <Lock className="h-3.5 w-3.5 text-[#146C43] dark:text-[#4ADE80]" />
-                  <span>Encrypted backup snapshot</span>
-                </div>
-                <div className="mt-2 flex items-center justify-between text-[#6E736A] dark:text-[#989E93]">
-                  <span>42 customer khatas</span>
-                  <span className="inline-flex items-center gap-1 font-medium text-[#146C43] dark:text-[#4ADE80]">
-                    <Check className="h-3.5 w-3.5" />
-                    Synced
-                  </span>
-                </div>
-              </div>
-            </article>
-          </Tilt3DCard>
-
-          {/* 7. Simple transaction management (col-span-2) */}
-          <Tilt3DCard maxTiltDeg={4} className="md:col-span-2 flex">
-            <article className="flex w-full flex-col justify-between rounded-[28px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#181B17] p-7 sm:p-8 shadow-[0_12px_36px_-18px_rgba(24,26,23,0.08)] dark:shadow-none">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-[#146C43] dark:text-[#4ADE80]">
-                  <FileEdit className="h-3.5 w-3.5" />
-                  <span>Correction audit trail</span>
-                </div>
-                <h3 className="mt-2.5 font-display text-xl font-bold tracking-[-0.015em] text-[#181A17] dark:text-[#F5F5F7]">
-                  Edit mistakes cleanly.
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#4B5048] dark:text-[#A1A79C]">
-                  Adjust wrong figures while preserving an audit record of every edit.
-                </p>
-              </div>
-
-              <div className="mt-7 border-t border-black/[0.06] dark:border-white/[0.08] pt-4 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-[#6E736A] dark:text-[#8B9186] line-through font-mono-num">
-                    ₹550
-                  </span>
-                  <span className="font-mono-num font-bold text-[#181A17] dark:text-[#F5F5F7]">
-                    Corrected → ₹500
-                  </span>
-                </div>
-                <p className="mt-2 text-[11px] text-[#6E736A] dark:text-[#989E93]">
-                  Verified with Ravi at 11:30 AM
-                </p>
-              </div>
-            </article>
-          </Tilt3DCard>
-
-          {/* 8. Business insights (Full-width Apple-style editorial metric strip: col-span-6) */}
-          <Tilt3DCard maxTiltDeg={2.5} className="md:col-span-6">
-            <article className="grid grid-cols-1 items-center gap-8 rounded-[28px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#181B17] p-7 sm:p-10 lg:grid-cols-12 shadow-[0_12px_36px_-18px_rgba(24,26,23,0.08)] dark:shadow-none">
-              <div className="lg:col-span-5">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-[#146C43] dark:text-[#4ADE80]">
-                  <BarChart3 className="h-3.5 w-3.5" />
-                  <span>Business insights</span>
-                </div>
-                <h3 className="mt-2.5 font-display text-2xl sm:text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#181A17] dark:text-[#F5F5F7]">
-                  Receivables and daily collections at a glance.
-                </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#4B5048] dark:text-[#A1A79C]">
-                  No complicated accounting charts. Just clear daily totals of udhaar given,
-                  cash collected, and top outstanding balances.
-                </p>
-              </div>
-
-              <div className="lg:col-span-7 grid grid-cols-1 divide-y divide-black/[0.06] dark:divide-white/[0.08] sm:grid-cols-3 sm:divide-y-0 sm:divide-x rounded-2xl bg-[#F7F6F2] dark:bg-[#121411] p-2">
-                <div className="p-4 sm:px-6">
-                  <span className="text-xs text-[#6E736A] dark:text-[#8B9186]">
-                    Total Receivables
-                  </span>
-                  <p className="mt-1.5 font-mono-num text-2xl sm:text-[28px] font-bold tracking-tight text-[#181A17] dark:text-[#F5F5F7]">
+                  <p className="font-mono-num text-lg sm:text-2xl font-bold text-[#111214] dark:text-[#F5F5F7]">
                     ₹24,850
                   </p>
-                  <p className="mt-1 text-xs text-[#6E736A] dark:text-[#989E93]">
-                    18 open accounts
+                  <p className="mt-1 text-[11px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+                    Total Receivables
                   </p>
                 </div>
-                <div className="p-4 sm:px-6">
-                  <span className="text-xs text-[#6E736A] dark:text-[#8B9186]">
-                    Collected Today
-                  </span>
-                  <p className="mt-1.5 font-mono-num text-2xl sm:text-[28px] font-bold tracking-tight text-[#146C43] dark:text-[#4ADE80]">
-                    ₹3,400
+                <div>
+                  <p className="font-mono-num text-lg sm:text-2xl font-bold text-[#0066CC] dark:text-[#2997FF]">
+                    ₹{weeklyCollectionsTotal.toLocaleString('en-IN')}
                   </p>
-                  <p className="mt-1 text-xs text-[#6E736A] dark:text-[#989E93]">
-                    6 payments received
+                  <p className="mt-1 text-[11px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+                    Weekly Collections
                   </p>
                 </div>
-                <div className="p-4 sm:px-6">
-                  <span className="text-xs text-[#6E736A] dark:text-[#8B9186]">
-                    Settled This Week
-                  </span>
-                  <p className="mt-1.5 font-mono-num text-2xl sm:text-[28px] font-bold tracking-tight text-[#181A17] dark:text-[#F5F5F7]">
+                <div>
+                  <p className="font-mono-num text-lg sm:text-2xl font-bold text-[#111214] dark:text-[#F5F5F7]">
                     14
                   </p>
-                  <p className="mt-1 text-xs text-[#6E736A] dark:text-[#989E93]">
-                    Accounts cleared
+                  <p className="mt-1 text-[11px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+                    Settled Khatas
                   </p>
                 </div>
               </div>
-            </article>
-          </Tilt3DCard>
+            </div>
+          </div>
+
+          {/* Chapter 03 — From Paper Notebook to Digital Ledger (Text Left, Editorial Photography Right) */}
+          <div
+            id="how-it-works"
+            data-story-reveal
+            className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16"
+          >
+            <div className="lg:col-span-5">
+              <p className="font-mono-num text-xs font-medium text-[#6E6E73] dark:text-[#86868B]">
+                03 · How Simpbook Works
+              </p>
+              <h3 className="mt-3 font-display text-[clamp(1.85rem,3.4vw,2.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#111214] dark:text-[#F5F5F7]">
+                From paper notebook to digital ledger in three steps.
+              </h3>
+
+              <div className="mt-8 divide-y divide-black/[0.08] dark:divide-white/[0.1] border-y border-black/[0.08] dark:border-white/[0.1]">
+                {WORKFLOW_STEPS.map((step, idx) => {
+                  const isSelected = idx === workflowStepIdx;
+                  return (
+                    <button
+                      key={step.number}
+                      type="button"
+                      onClick={() => setWorkflowStepIdx(idx)}
+                      className="w-full py-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066CC] dark:focus-visible:outline-[#2997FF] cursor-pointer group"
+                    >
+                      <div className="flex items-baseline gap-4">
+                        <span
+                          className={`font-mono-num text-xs font-semibold transition-colors ${
+                            isSelected
+                              ? 'text-[#0066CC] dark:text-[#2997FF]'
+                              : 'text-[#6E6E73] dark:text-[#A1A1A6]'
+                          }`}
+                        >
+                          {step.number}
+                        </span>
+                        <div className="flex-1">
+                          <p
+                            className={`font-display text-lg font-bold tracking-[-0.015em] transition-colors ${
+                              isSelected
+                                ? 'text-[#111214] dark:text-[#F5F5F7]'
+                                : 'text-[#6E6E73] dark:text-[#A1A1A6] group-hover:text-[#111214] dark:group-hover:text-[#F5F5F7]'
+                            }`}
+                          >
+                            {step.title}
+                          </p>
+                          {isSelected && (
+                            <p className="mt-2 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6]">
+                              {step.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <div className="overflow-hidden rounded-[28px] sm:rounded-[32px] bg-[#F5F5F7] dark:bg-[#0E1014]">
+                <div className="overflow-hidden">
+                  <div className="scale-[1.06]" data-parallax-y="14">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={activeStep.number}
+                        initial={{ opacity: 0.4, scale: 1.02 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0.4 }}
+                        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                      >
+                        <EditorialPhoto src={activeStep.image} alt={activeStep.imageAlt} />
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5 border-t border-black/[0.06] dark:border-white/[0.08]">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Check className="h-4 w-4 shrink-0 text-[#0066CC] dark:text-[#2997FF]" />
+                    <p className="truncate text-sm font-medium text-[#111214] dark:text-[#F5F5F7]">
+                      {activeStep.caption}
+                    </p>
+                  </div>
+                  <span className="font-mono-num text-xs text-[#6E6E73] dark:text-[#A1A1A6] shrink-0">
+                    Step {activeStep.number} / 03
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Chapter 04 — Transparent Correction Audit Trail (Visual Left, Text Right) */}
+          <div
+            data-story-reveal
+            className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16"
+          >
+            <div className="order-2 lg:order-1 lg:col-span-7">
+              <div className="rounded-[28px] sm:rounded-[32px] bg-[#F5F5F7] dark:bg-[#0E1014] p-4 sm:p-10">
+                <div className="rounded-[22px] sm:rounded-[24px] bg-white dark:bg-[#14171E] p-5 sm:p-8 shadow-[0_20px_50px_-28px_rgba(0,0,0,0.12)] dark:shadow-none border border-black/[0.05] dark:border-white/[0.06]">
+                  <div className="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#111214] dark:text-[#F5F5F7]">
+                      <FileEdit className="h-4 w-4 text-[#0066CC] dark:text-[#2997FF]" />
+                      <span>Entry Correction Log</span>
+                    </div>
+                    <span className="font-mono-num text-xs text-[#6E6E73] dark:text-[#86868B]">
+                      11:30 AM · Ravi Verma
+                    </span>
+                  </div>
+
+                  <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className="rounded-2xl bg-[#F5F5F7] dark:bg-[#0E1014] p-5">
+                      <p className="text-xs text-[#6E6E73] dark:text-[#86868B]">Original Entry</p>
+                      <p className="mt-2 font-mono-num text-3xl font-semibold text-[#6E6E73] dark:text-[#86868B] line-through">
+                        ₹550
+                      </p>
+                      <p className="mt-2 text-xs text-[#6E6E73] dark:text-[#86868B]">
+                        Recorded at 11:24 AM · Voice
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#0066CC]/[0.06] dark:bg-[#2997FF]/[0.12] p-5">
+                      <p className="text-xs font-medium text-[#0066CC] dark:text-[#2997FF]">
+                        Corrected Amount
+                      </p>
+                      <p className="mt-2 font-mono-num text-3xl font-bold text-[#111214] dark:text-[#F5F5F7]">
+                        ₹500
+                      </p>
+                      <p className="mt-2 text-xs text-[#111214]/75 dark:text-[#F5F5F7]/75">
+                        Verified with customer at counter
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="order-1 lg:order-2 lg:col-span-5">
+              <p className="font-mono-num text-xs font-medium text-[#6E6E73] dark:text-[#86868B]">
+                04 · Audit Accountability
+              </p>
+              <h3 className="mt-3 font-display text-[clamp(1.85rem,3.4vw,2.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#111214] dark:text-[#F5F5F7]">
+                Edit mistakes cleanly. Never lose trust.
+              </h3>
+              <p className="mt-5 text-[16px] sm:text-[17px] leading-[1.6] text-[#6E6E73] dark:text-[#86868B]">
+                When a figure needs adjusting, Simpbook updates the customer balance immediately
+                while keeping a timestamped correction note — so disputes stay effortless to resolve.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
