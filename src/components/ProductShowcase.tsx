@@ -21,9 +21,12 @@ import {
   type LedgerEntry,
 } from '../data/simpbookData';
 
-const LazyShowcasePhone3D = lazy(() =>
-  import('./three/ShowcasePhone3D').then((m) => ({ default: m.ShowcasePhone3D }))
-);
+import { Phone3DPlaceholder } from './three/Phone3DPlaceholder';
+
+const loadShowcasePhone3D = () =>
+  import('./three/ShowcasePhone3D').then((m) => ({ default: m.ShowcasePhone3D }));
+
+const LazyShowcasePhone3D = lazy(loadShowcasePhone3D);
 
 interface ProductShowcaseProps {
   isDark: boolean;
@@ -122,6 +125,9 @@ export function ProductShowcase({ isDark }: ProductShowcaseProps) {
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceExampleIdx, setVoiceExampleIdx] = useState(0);
 
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [shouldMount3D, setShouldMount3D] = useState(false);
+
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const voiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -129,6 +135,53 @@ export function ProductShowcase({ isDark }: ProductShowcaseProps) {
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
+    };
+  }, []);
+
+  // Warm up the ShowcasePhone3D chunk in idle time without competing with Hero 3D init,
+  // and mount its WebGL context once the visitor scrolls near the showcase stage.
+  useEffect(() => {
+    const idleWin = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | null = null;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const warmModule = () => {
+      void loadShowcasePhone3D();
+    };
+
+    if (typeof idleWin.requestIdleCallback === 'function') {
+      idleId = idleWin.requestIdleCallback(warmModule, { timeout: 1500 });
+    } else {
+      fallbackTimer = setTimeout(warmModule, 500);
+    }
+
+    const target = stageRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setShouldMount3D(true);
+      return () => {
+        if (idleId !== null) idleWin.cancelIdleCallback?.(idleId);
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setShouldMount3D(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '300px 0px' }
+    );
+    observer.observe(target);
+
+    return () => {
+      observer.disconnect();
+      if (idleId !== null) idleWin.cancelIdleCallback?.(idleId);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
     };
   }, []);
 
@@ -338,49 +391,74 @@ export function ProductShowcase({ isDark }: ProductShowcaseProps) {
             </div>
 
             {/* Clean Studio Canvas */}
-            <div className="w-full overflow-hidden rounded-[32px] bg-white dark:bg-[#14171E] px-2.5 py-6 sm:p-10 shadow-[0_24px_64px_-32px_rgba(0,0,0,0.12)] dark:shadow-none border border-black/[0.04] dark:border-white/[0.06]">
+            <div
+              ref={stageRef}
+              className="w-full overflow-hidden rounded-[32px] bg-white dark:bg-[#14171E] px-2.5 py-6 sm:p-10 shadow-[0_24px_64px_-32px_rgba(0,0,0,0.12)] dark:shadow-none border border-black/[0.04] dark:border-white/[0.06]"
+            >
               {viewMode === '3d' ? (
-                <Suspense fallback={<div className="h-[440px] sm:h-[540px] lg:h-[560px]" />}>
-                  <LazyShowcasePhone3D
-                    screenState={{
-                      activeScreen,
-                      customerFilter,
-                      customerSearch,
-                      selectedCustomerId,
-                      customers,
-                      transactions,
-                      totalReceive,
-                      todayIn,
-                      todayUdhaar,
-                      txType,
-                      txAmount,
-                      txNote,
-                      txSaved,
-                      voiceActive,
-                      voiceExampleIdx,
-                      isDark,
-                    }}
+                shouldMount3D ? (
+                  <Suspense
                     fallback={
-                      <div className="flex min-h-[380px] w-full flex-col items-center justify-center p-6 text-center">
-                        <Smartphone className="h-7 w-7 text-[#0066CC] dark:text-[#2997FF]" />
-                        <p className="mt-4 font-display text-lg font-bold text-[#111214] dark:text-[#F5F5F7]">
-                          {currentMeta.title}
+                      <div className="relative w-full">
+                        <div className="relative h-[440px] w-full sm:h-[540px] lg:h-[560px]">
+                          <Phone3DPlaceholder visible compact />
+                        </div>
+                        <p className="mt-1 text-center text-[11px] font-medium text-[#6E6E73] dark:text-[#86868B]">
+                          Drag to inspect 360° · Double-click to recenter
                         </p>
-                        <p className="mt-2 max-w-sm text-sm text-[#6E6E73] dark:text-[#86868B]">
-                          3D graphics are unavailable in this context. Switch to Touch UI to
-                          interact directly with all six Simpbook screens.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setViewMode('touch')}
-                          className="mt-5 rounded-full bg-[#0066CC] dark:bg-[#2997FF] px-5 py-2.5 text-xs font-medium text-white dark:text-black cursor-pointer"
-                        >
-                          Switch to Touch UI
-                        </button>
                       </div>
                     }
-                  />
-                </Suspense>
+                  >
+                    <LazyShowcasePhone3D
+                      screenState={{
+                        activeScreen,
+                        customerFilter,
+                        customerSearch,
+                        selectedCustomerId,
+                        customers,
+                        transactions,
+                        totalReceive,
+                        todayIn,
+                        todayUdhaar,
+                        txType,
+                        txAmount,
+                        txNote,
+                        txSaved,
+                        voiceActive,
+                        voiceExampleIdx,
+                        isDark,
+                      }}
+                      fallback={
+                        <div className="flex min-h-[380px] w-full flex-col items-center justify-center p-6 text-center">
+                          <Smartphone className="h-7 w-7 text-[#0066CC] dark:text-[#2997FF]" />
+                          <p className="mt-4 font-display text-lg font-bold text-[#111214] dark:text-[#F5F5F7]">
+                            {currentMeta.title}
+                          </p>
+                          <p className="mt-2 max-w-sm text-sm text-[#6E6E73] dark:text-[#86868B]">
+                            3D graphics are unavailable in this context. Switch to Touch UI to
+                            interact directly with all six Simpbook screens.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setViewMode('touch')}
+                            className="mt-5 rounded-full bg-[#0066CC] dark:bg-[#2997FF] px-5 py-2.5 text-xs font-medium text-white dark:text-black cursor-pointer"
+                          >
+                            Switch to Touch UI
+                          </button>
+                        </div>
+                      }
+                    />
+                  </Suspense>
+                ) : (
+                  <div className="relative w-full">
+                    <div className="relative h-[440px] w-full sm:h-[540px] lg:h-[560px]">
+                      <Phone3DPlaceholder visible compact />
+                    </div>
+                    <p className="mt-1 text-center text-[11px] font-medium text-[#6E6E73] dark:text-[#86868B]">
+                      Drag to inspect 360° · Double-click to recenter
+                    </p>
+                  </div>
+                )
               ) : (
                 <AndroidMockup time="12:05">
                   <AnimatePresence mode="wait">

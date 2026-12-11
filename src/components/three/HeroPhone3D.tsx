@@ -9,6 +9,7 @@ import {
   isCompactViewport,
   isWebGLAvailable,
   prefersReducedMotion,
+  preloadPhoneTextureCanvases,
   prewarmScene,
   updateStudioLighting,
   updateStudioPointerLighting,
@@ -17,6 +18,7 @@ import {
 import { buildSimpbookPhone, type SimpbookPhoneParts } from '../../three/phoneModel';
 import { paintHeroScreen, type HeroVoiceStage } from '../../three/screenTextures';
 import { observeSectionScroll } from '../../utils/scrollRig';
+import { Phone3DPlaceholder } from './Phone3DPlaceholder';
 
 interface HeroPhone3DProps {
   stage: HeroVoiceStage;
@@ -30,7 +32,9 @@ const REST_ROLL = -0.01;
 
 export function HeroPhone3D({ stage, isDark, fallback }: HeroPhone3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [webglUnsupported, setWebglUnsupported] = useState(() => !isWebGLAvailable());
   const [contextLost, setContextLost] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
   const stageRef = useRef<HeroVoiceStage>(stage);
   const isDarkRef = useRef<boolean>(isDark);
@@ -53,9 +57,11 @@ export function HeroPhone3D({ stage, isDark, fallback }: HeroPhone3DProps) {
     if (!container) return;
 
     if (!isWebGLAvailable()) {
-      setContextLost(true);
+      setWebglUnsupported(true);
       return;
     }
+
+    preloadPhoneTextureCanvases();
 
     let bundle: ReturnType<typeof createStudioRenderer> | null = null;
     try {
@@ -475,6 +481,7 @@ export function HeroPhone3D({ stage, isDark, fallback }: HeroPhone3DProps) {
     motionQuery?.addEventListener?.('change', onMotionChange);
 
     renderFrame(0.016);
+    setIsReady(true);
     startLoop();
 
     return () => {
@@ -505,16 +512,19 @@ export function HeroPhone3D({ stage, isDark, fallback }: HeroPhone3DProps) {
     };
   }, []);
 
-  if (contextLost && fallback) {
+  if ((webglUnsupported || contextLost) && fallback) {
     return <>{fallback}</>;
   }
 
   return (
-    <div className="relative w-full">
+    <div className="relative h-[400px] w-full sm:h-[520px] lg:h-[560px]">
+      <Phone3DPlaceholder visible={!isReady} />
       <div
         ref={containerRef}
         aria-label="Interactive 3D Simpbook Android smartphone preview"
-        className="relative h-[400px] w-full sm:h-[520px] lg:h-[560px] overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y"
+        className={`relative h-full w-full overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y transition-opacity duration-200 ease-out ${
+          isReady ? 'opacity-100' : 'opacity-0'
+        }`}
       />
     </div>
   );

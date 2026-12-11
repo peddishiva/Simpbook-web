@@ -9,6 +9,7 @@ import {
   isCompactViewport,
   isWebGLAvailable,
   prefersReducedMotion,
+  preloadPhoneTextureCanvases,
   prewarmScene,
   updateStudioLighting,
   updateStudioPointerLighting,
@@ -20,6 +21,7 @@ import {
   type ShowcaseTextureState,
 } from '../../three/screenTextures';
 import { observeSectionScroll } from '../../utils/scrollRig';
+import { Phone3DPlaceholder } from './Phone3DPlaceholder';
 
 interface ShowcasePhone3DProps {
   screenState: ShowcaseTextureState;
@@ -40,7 +42,9 @@ const SCREEN_CAMERA_PRESETS: Record<
 
 export function ShowcasePhone3D({ screenState, fallback }: ShowcasePhone3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [webglUnsupported, setWebglUnsupported] = useState(() => !isWebGLAvailable());
   const [contextLost, setContextLost] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
   const stateRef = useRef<ShowcaseTextureState>(screenState);
   stateRef.current = screenState;
@@ -86,9 +90,11 @@ export function ShowcasePhone3D({ screenState, fallback }: ShowcasePhone3DProps)
     if (!container) return;
 
     if (!isWebGLAvailable()) {
-      setContextLost(true);
+      setWebglUnsupported(true);
       return;
     }
+
+    preloadPhoneTextureCanvases();
 
     let bundle: ReturnType<typeof createStudioRenderer> | null = null;
     try {
@@ -573,6 +579,7 @@ export function ShowcasePhone3D({ screenState, fallback }: ShowcasePhone3DProps)
     motionQuery?.addEventListener?.('change', onMotionChange);
 
     renderFrame(0.016);
+    setIsReady(true);
     startLoop();
 
     return () => {
@@ -604,17 +611,22 @@ export function ShowcasePhone3D({ screenState, fallback }: ShowcasePhone3DProps)
     };
   }, []);
 
-  if (contextLost && fallback) {
+  if ((webglUnsupported || contextLost) && fallback) {
     return <>{fallback}</>;
   }
 
   return (
     <div className="relative w-full">
-      <div
-        ref={containerRef}
-        aria-label="360-degree interactive 3D Simpbook showcase smartphone"
-        className="relative h-[440px] w-full sm:h-[540px] lg:h-[560px] overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y"
-      />
+      <div className="relative h-[440px] w-full sm:h-[540px] lg:h-[560px]">
+        <Phone3DPlaceholder visible={!isReady} compact />
+        <div
+          ref={containerRef}
+          aria-label="360-degree interactive 3D Simpbook showcase smartphone"
+          className={`relative h-full w-full overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y transition-opacity duration-200 ease-out ${
+            isReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      </div>
       <p className="mt-1 text-center text-[11px] font-medium text-[#6E6E73] dark:text-[#86868B]">
         Drag to inspect 360° · Double-click to recenter
       </p>

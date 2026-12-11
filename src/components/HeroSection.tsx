@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Mic,
@@ -10,10 +10,7 @@ import {
 } from 'lucide-react';
 import { AndroidMockup } from './AndroidMockup';
 import { VoiceWaveform } from './VoiceWaveform';
-
-const LazyHeroPhone3D = lazy(() =>
-  import('./three/HeroPhone3D').then((m) => ({ default: m.HeroPhone3D }))
-);
+import { HeroPhone3D } from './three/HeroPhone3D';
 
 interface HeroSectionProps {
   isDark: boolean;
@@ -269,9 +266,7 @@ export function HeroSection({ isDark }: HeroSectionProps) {
             className="pointer-events-none absolute inset-x-10 bottom-6 h-40 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.06)_0%,rgba(0,0,0,0)_72%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(41,151,255,0.12)_0%,rgba(41,151,255,0)_72%)]"
           />
 
-          <Suspense fallback={phoneFallback}>
-            <LazyHeroPhone3D stage={stage} isDark={isDark} fallback={phoneFallback} />
-          </Suspense>
+          <HeroPhone3D stage={stage} isDark={isDark} fallback={phoneFallback} />
 
           {/* Whisper-Quiet Interactive Voice Stage Bar */}
           <div className="mx-auto mt-2 max-w-xl text-center">

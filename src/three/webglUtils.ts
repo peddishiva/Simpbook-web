@@ -2,7 +2,54 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
 let rectAreaInitialized = false;
-let cachedSoftwareGl: boolean | null = null;
+let cachedWebGLProbe: { available: boolean; isSoftwareGl: boolean } | null = null;
+
+function probeWebGLCapabilities(gl?: THREE.WebGLRenderer): {
+  available: boolean;
+  isSoftwareGl: boolean;
+} {
+  if (cachedWebGLProbe !== null) return cachedWebGLProbe;
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return { available: false, isSoftwareGl: false };
+  }
+
+  try {
+    if (gl) {
+      const ctx = gl.getContext();
+      const dbg = ctx.getExtension('WEBGL_debug_renderer_info');
+      const param = dbg ? dbg.UNMASKED_RENDERER_WEBGL : ctx.RENDERER;
+      const rendererStr = String(ctx.getParameter(param) || '');
+      cachedWebGLProbe = {
+        available: true,
+        isSoftwareGl: /SwiftShader|llvmpipe|softpipe|Software|Mesa|Microsoft Basic Render/i.test(
+          rendererStr
+        ),
+      };
+      return cachedWebGLProbe;
+    }
+
+    const probeCanvas = document.createElement('canvas');
+    const ctx = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
+    if (!ctx) {
+      cachedWebGLProbe = { available: false, isSoftwareGl: true };
+      return cachedWebGLProbe;
+    }
+    const dbg = ctx.getExtension('WEBGL_debug_renderer_info');
+    const param = dbg ? dbg.UNMASKED_RENDERER_WEBGL : ctx.RENDERER;
+    const rendererStr = String(ctx.getParameter(param) || '');
+    ctx.getExtension('WEBGL_lose_context')?.loseContext();
+    cachedWebGLProbe = {
+      available: true,
+      isSoftwareGl: /SwiftShader|llvmpipe|softpipe|Software|Mesa|Microsoft Basic Render/i.test(
+        rendererStr
+      ),
+    };
+    return cachedWebGLProbe;
+  } catch {
+    cachedWebGLProbe = { available: false, isSoftwareGl: false };
+    return cachedWebGLProbe;
+  }
+}
 
 export function ensureRectAreaLightInit(): void {
   if (!rectAreaInitialized) {
@@ -22,37 +69,7 @@ export function isCompactViewport(): boolean {
 }
 
 export function detectSoftwareGl(gl?: THREE.WebGLRenderer): boolean {
-  if (cachedSoftwareGl !== null) return cachedSoftwareGl;
-  try {
-    if (gl) {
-      const ctx = gl.getContext();
-      const dbg = ctx.getExtension('WEBGL_debug_renderer_info');
-      const param = dbg ? dbg.UNMASKED_RENDERER_WEBGL : ctx.RENDERER;
-      const rendererStr = String(ctx.getParameter(param) || '');
-      cachedSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Mesa|Microsoft Basic Render/i.test(
-        rendererStr
-      );
-      return cachedSoftwareGl;
-    }
-
-    const probeCanvas = document.createElement('canvas');
-    const ctx = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
-    if (!ctx) {
-      cachedSoftwareGl = true;
-      return true;
-    }
-    const dbg = ctx.getExtension('WEBGL_debug_renderer_info');
-    const param = dbg ? dbg.UNMASKED_RENDERER_WEBGL : ctx.RENDERER;
-    const rendererStr = String(ctx.getParameter(param) || '');
-    ctx.getExtension('WEBGL_lose_context')?.loseContext();
-    cachedSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Mesa|Microsoft Basic Render/i.test(
-      rendererStr
-    );
-    return cachedSoftwareGl;
-  } catch {
-    cachedSoftwareGl = false;
-    return false;
-  }
+  return probeWebGLCapabilities(gl).isSoftwareGl;
 }
 
 /**
@@ -114,16 +131,7 @@ export interface DeviceGraphicsProfile {
 let cachedProfile: DeviceGraphicsProfile | null = null;
 
 export function isWebGLAvailable(): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return false;
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
+  return probeWebGLCapabilities().available;
 }
 
 export function getDeviceGraphicsProfile(): DeviceGraphicsProfile {
@@ -331,7 +339,6 @@ export function createStudioRenderer(container: HTMLElement): StudioRendererBund
   renderer.domElement.style.height = '100%';
 
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  pmremGenerator.compileEquirectangularShader();
   const envTexture = createProductStudioEnvironment(pmremGenerator);
 
   return {
@@ -504,22 +511,30 @@ export function prewarmScene(
 }
 
 export function disposeObject3D(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh || obj instanceof THREE.Points || obj instanceof THREE.Line) {
-      obj.geometry?.dispose();
+      if (obj.geometry) geometries.add(obj.geometry);
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const mat of mats) {
         if (!mat) continue;
+        materials.add(mat);
         for (const key of Object.keys(mat)) {
           const val = (mat as Record<string, unknown>)[key];
           if (val instanceof THREE.Texture) {
-            val.dispose();
+            textures.add(val);
           }
         }
-        mat.dispose();
       }
     }
   });
+
+  for (const geo of geometries) geo.dispose();
+  for (const tex of textures) tex.dispose();
+  for (const mat of materials) mat.dispose();
 }
 
 export function createRoundedRectShape(width: number, height: number, radius: number): THREE.Shape {
@@ -558,19 +573,22 @@ export function normalizeShapeUVs(
   return geometry;
 }
 
-/**
- * Generates a fine procedural brushed-titanium micro-grain roughness map (linear data)
- * so metallic smartphone rails & hardware enclosures catch realistic satin directional sheen.
- */
-export function createBrushedMetalRoughnessTexture(): THREE.CanvasTexture {
+let cachedBrushedRoughnessCanvas: HTMLCanvasElement | null = null;
+let cachedBrushedBumpCanvas: HTMLCanvasElement | null = null;
+let cachedGlassReflectionCanvas: HTMLCanvasElement | null = null;
+let cachedGlassEdgeSheenCanvas: HTMLCanvasElement | null = null;
+let cachedSoftShadowCanvas: HTMLCanvasElement | null = null;
+
+function getBrushedMetalRoughnessCanvas(): HTMLCanvasElement {
+  if (cachedBrushedRoughnessCanvas) return cachedBrushedRoughnessCanvas;
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#4c4c4c';
-    ctx.fillRect(0, 0, size, size);
+    const img = ctx.createImageData(size, size);
+    const pixels = new Uint32Array(img.data.buffer);
     for (let y = 0; y < size; y++) {
       const fine =
         Math.sin(y * 1.93) * 0.35 +
@@ -578,9 +596,10 @@ export function createBrushedMetalRoughnessTexture(): THREE.CanvasTexture {
         Math.sin(y * 11.3) * 0.2 +
         Math.cos(y * 23.1) * 0.15;
       const shade = Math.round(58 + (fine * 0.5 + 0.5) * 40);
-      ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
-      ctx.fillRect(0, y, size, 1);
+      const abgr = (255 << 24) | (shade << 16) | (shade << 8) | shade;
+      pixels.fill(abgr, y * size, (y + 1) * size);
     }
+    ctx.putImageData(img, 0, 0);
     const grad = ctx.createLinearGradient(0, 0, size, 0);
     grad.addColorStop(0, 'rgba(255,255,255,0.06)');
     grad.addColorStop(0.35, 'rgba(0,0,0,0.04)');
@@ -589,7 +608,16 @@ export function createBrushedMetalRoughnessTexture(): THREE.CanvasTexture {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }
-  const tex = new THREE.CanvasTexture(canvas);
+  cachedBrushedRoughnessCanvas = canvas;
+  return canvas;
+}
+
+/**
+ * Generates a fine procedural brushed-titanium micro-grain roughness map (linear data)
+ * so metallic smartphone rails & hardware enclosures catch realistic satin directional sheen.
+ */
+export function createBrushedMetalRoughnessTexture(): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(getBrushedMetalRoughnessCanvas());
   tex.colorSpace = THREE.NoColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -598,27 +626,34 @@ export function createBrushedMetalRoughnessTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/**
- * Generates a subtle directional brushed-titanium bump map (linear data) for micro-machined sheen.
- */
-export function createBrushedMetalBumpTexture(): THREE.CanvasTexture {
+function getBrushedMetalBumpCanvas(): HTMLCanvasElement {
+  if (cachedBrushedBumpCanvas) return cachedBrushedBumpCanvas;
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#808080';
-    ctx.fillRect(0, 0, size, size);
+    const img = ctx.createImageData(size, size);
+    const pixels = new Uint32Array(img.data.buffer);
     for (let y = 0; y < size; y++) {
       const wave =
         Math.sin(y * 2.4) * 0.4 + Math.cos(y * 7.9) * 0.35 + Math.sin(y * 17.3) * 0.25;
       const v = Math.round(128 + wave * 34);
-      ctx.fillStyle = `rgb(${v},${v},${v})`;
-      ctx.fillRect(0, y, size, 1);
+      const abgr = (255 << 24) | (v << 16) | (v << 8) | v;
+      pixels.fill(abgr, y * size, (y + 1) * size);
     }
+    ctx.putImageData(img, 0, 0);
   }
-  const tex = new THREE.CanvasTexture(canvas);
+  cachedBrushedBumpCanvas = canvas;
+  return canvas;
+}
+
+/**
+ * Generates a subtle directional brushed-titanium bump map (linear data) for micro-machined sheen.
+ */
+export function createBrushedMetalBumpTexture(): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(getBrushedMetalBumpCanvas());
   tex.colorSpace = THREE.NoColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -627,11 +662,8 @@ export function createBrushedMetalBumpTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/**
- * Generates an optical dual-band studio softbox reflection texture for the front phone cover glass.
- * Designed with clean specular falloff and transparent center zones so OLED UI text stays razor-sharp.
- */
-export function createGlassReflectionTexture(): THREE.CanvasTexture {
+function getGlassReflectionCanvas(): HTMLCanvasElement {
+  if (cachedGlassReflectionCanvas) return cachedGlassReflectionCanvas;
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 1024;
@@ -660,18 +692,23 @@ export function createGlassReflectionTexture(): THREE.CanvasTexture {
     ctx.fillStyle = topSheen;
     ctx.fillRect(0, 0, 512, 160);
   }
-  const tex = new THREE.CanvasTexture(canvas);
+  cachedGlassReflectionCanvas = canvas;
+  return canvas;
+}
+
+/**
+ * Generates an optical dual-band studio softbox reflection texture for the front phone cover glass.
+ * Designed with clean specular falloff and transparent center zones so OLED UI text stays razor-sharp.
+ */
+export function createGlassReflectionTexture(): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(getGlassReflectionCanvas());
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-/**
- * Generates an ultra-crisp 2.5D perimeter glass fresnel edge catchlight texture.
- * Stays 100% transparent over the entire display UI while giving the outer curved
- * glass rim a refined studio highlight.
- */
-export function createGlassEdgeSheenTexture(): THREE.CanvasTexture {
+function getGlassEdgeSheenCanvas(): HTMLCanvasElement {
+  if (cachedGlassEdgeSheenCanvas) return cachedGlassEdgeSheenCanvas;
   const w = 512;
   const h = 1024;
   const canvas = document.createElement('canvas');
@@ -709,17 +746,24 @@ export function createGlassEdgeSheenTexture(): THREE.CanvasTexture {
     ctx.stroke();
     ctx.restore();
   }
-  const tex = new THREE.CanvasTexture(canvas);
+  cachedGlassEdgeSheenCanvas = canvas;
+  return canvas;
+}
+
+/**
+ * Generates an ultra-crisp 2.5D perimeter glass fresnel edge catchlight texture.
+ * Stays 100% transparent over the entire display UI while giving the outer curved
+ * glass rim a refined studio highlight.
+ */
+export function createGlassEdgeSheenTexture(): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(getGlassEdgeSheenCanvas());
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-/**
- * Generates a realistic dual-umbra elliptical contact shadow texture (tight core umbra
- * beneath the hardware slab + wide natural studio penumbra falloff).
- */
-export function createSoftShadowTexture(): THREE.CanvasTexture {
+function getSoftShadowCanvas(): HTMLCanvasElement {
+  if (cachedSoftShadowCanvas) return cachedSoftShadowCanvas;
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
@@ -750,9 +794,32 @@ export function createSoftShadowTexture(): THREE.CanvasTexture {
     ctx.fill();
     ctx.restore();
   }
-  const tex = new THREE.CanvasTexture(canvas);
+  cachedSoftShadowCanvas = canvas;
+  return canvas;
+}
+
+/**
+ * Generates a realistic dual-umbra elliptical contact shadow texture (tight core umbra
+ * beneath the hardware slab + wide natural studio penumbra falloff).
+ */
+export function createSoftShadowTexture(): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(getSoftShadowCanvas());
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
   return tex;
+}
+
+/**
+ * Pre-generates the static procedural 2D canvases once so 3D phone scenes mount immediately
+ * without redundant canvas drawing work.
+ */
+export function preloadPhoneTextureCanvases(): void {
+  if (typeof document === 'undefined') return;
+  getBrushedMetalRoughnessCanvas();
+  getBrushedMetalBumpCanvas();
+  getGlassReflectionCanvas();
+  getGlassEdgeSheenCanvas();
+  getSoftShadowCanvas();
 }
 
 export function createCanvasTexture(

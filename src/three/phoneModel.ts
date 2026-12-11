@@ -162,19 +162,14 @@ export function buildSimpbookPhone(
     metalness: 0.24,
   });
 
+  const antennaBandGeo = new THREE.BoxGeometry(0.01, 0.018, phoneD * 0.88);
   const antennaYPositions = [phoneH / 2 - 0.38, -phoneH / 2 + 0.38];
   for (const ay of antennaYPositions) {
-    const leftBand = new THREE.Mesh(
-      new THREE.BoxGeometry(0.01, 0.018, phoneD * 0.88),
-      antennaMat
-    );
+    const leftBand = new THREE.Mesh(antennaBandGeo, antennaMat);
     leftBand.position.set(-phoneW / 2 - 0.011, ay, 0);
     group.add(leftBand);
 
-    const rightBand = new THREE.Mesh(
-      new THREE.BoxGeometry(0.01, 0.018, phoneD * 0.88),
-      antennaMat
-    );
+    const rightBand = new THREE.Mesh(antennaBandGeo, antennaMat);
     rightBand.position.set(phoneW / 2 + 0.011, ay, 0);
     group.add(rightBand);
   }
@@ -185,12 +180,13 @@ export function buildSimpbookPhone(
   btnPower.castShadow = profile.useShadows;
   group.add(btnPower);
 
-  const btnVolUp = new THREE.Mesh(createExtrudedButton(0.016, 0.19, 0.022), rimMat);
+  const volBtnGeo = createExtrudedButton(0.016, 0.19, 0.022);
+  const btnVolUp = new THREE.Mesh(volBtnGeo, rimMat);
   btnVolUp.position.set(-phoneW / 2 - 0.016, 0.78, 0);
   btnVolUp.castShadow = profile.useShadows;
   group.add(btnVolUp);
 
-  const btnVolDown = new THREE.Mesh(createExtrudedButton(0.016, 0.19, 0.022), rimMat);
+  const btnVolDown = new THREE.Mesh(volBtnGeo, rimMat);
   btnVolDown.position.set(-phoneW / 2 - 0.016, 0.52, 0);
   btnVolDown.castShadow = profile.useShadows;
   group.add(btnVolDown);
@@ -231,12 +227,10 @@ export function buildSimpbookPhone(
   usbTongue.position.set(0, -phoneH / 2 - 0.017, 0);
   group.add(usbTongue);
 
+  const speakerHoleGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.01, 10);
   for (const side of [-1, 1]) {
     for (let s = 0; s < 5; s++) {
-      const hole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0065, 0.0065, 0.01, 10),
-        portRecessMat
-      );
+      const hole = new THREE.Mesh(speakerHoleGeo, portRecessMat);
       hole.position.set(side * (0.22 + s * 0.036), -phoneH / 2 - 0.0155, 0);
       group.add(hole);
     }
@@ -307,7 +301,7 @@ export function buildSimpbookPhone(
     polygonOffset: true,
     polygonOffsetFactor: -1,
   });
-  const glassMesh = new THREE.Mesh(scrGeo.clone(), glassMat);
+  const glassMesh = new THREE.Mesh(scrGeo, glassMat);
   glassMesh.position.z = phoneD / 2 + 0.0216;
   glassMesh.renderOrder = 2;
   group.add(glassMesh);
